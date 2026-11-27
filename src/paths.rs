@@ -2,9 +2,13 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// Expands a leading `~` and `$VAR` segments. `None` if a variable is unset.
+/// `$WIN_<NAME>` is the Windows variable `<NAME>` as a Linux path, under WSL only.
 pub fn expand(raw: &str) -> Option<PathBuf> {
     expand_with(raw, std::env::home_dir().as_deref(), |name| {
-        std::env::var_os(name)
+        std::env::var_os(name).or_else(|| {
+            let windows = name.strip_prefix("WIN_")?;
+            crate::wsl::path(windows).map(Into::into)
+        })
     })
 }
 

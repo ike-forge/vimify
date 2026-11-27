@@ -19,6 +19,7 @@ blank: the tool has no such action
 | lazydocker | ≥ 0.25   |  ➖  |  ➖  |  ➖  |  ➖   |      |   ➖   |  ➖  |  ✅   |
 | btop       | ≥ 1.3    |  ➖  |  ➖  |  ➖  |  ➖   |      |        |  ➖  |  ✅   |
 | alacritty  | ≥ 0.13   |  ❌  |  ❌  |  ❌  |  ❌   |  ❌  |        |      |  ✅   |
+| alacritty-windows | ≥ 0.13 | ❌ | ❌ | ❌ | ❌ | ❌ |      |      |  ✅   |
 | kitty      | ≥ 0.41   |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |        |  ➖  |  ✅   |
 | bat        | ≥ 0.25   |  ➖  |  ➖  |  ➖  |  ➖   |      |        |  ➖  |  ✅   |
 | k9s        | ≥ 0.40   |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ✅  |  ✅   |
@@ -37,6 +38,7 @@ blank: the tool has no such action
 | lazydocker | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | btop       | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | alacritty  | ❌  |   ❌   |   ❌    |    ❌     |   ❌   |      |
+| alacritty-windows | ❌ | ❌ | ❌ | ❌ | ❌ |      |
 | kitty      | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | bat        | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | k9s        | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
@@ -84,6 +86,8 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
   written together, which vimify cannot do yet. Vi mode's own keys already are h, j,
   k, l, y, g, G, ctrl+u, ctrl+d and /. The theme is its own file, imported after
   yours, so colours set in `alacritty.toml` still win.
+- **alacritty-windows**: Alacritty on Windows, seen from WSL, as for alacritty. The
+  theme file sits in the Windows home, where Alacritty expands the import's `~`.
 - **kitty**: theme only, including the 16 terminal colours that bat and other `ansi`
   themes draw with. kitty has no modal keys, so binding a plain j would stop it being
   typed. Scrollback opens in less, which the less port rebinds. A theme chosen later
@@ -122,6 +126,7 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 | lazydb     | `lazydb/config.toml`                                          |
 | wingmux    | `wingmux/config.toml`, `wingmux/themes/vimify.toml` (non-Catppuccin themes) |
 | alacritty  | `alacritty/alacritty.toml`, or `alacritty.toml`, `~/.alacritty.toml` if it exists; `~/.config/alacritty/vimify.toml` |
+| alacritty-windows | `%APPDATA%\alacritty\alacritty.toml`; `%USERPROFILE%\.config\alacritty\vimify.toml` |
 
 Paths are relative to `$XDG_CONFIG_HOME` unless they start with `~`, or a tool's own
 variable when set (`$LG_CONFIG_FILE`, `$K9S_CONFIG_DIR`, `$LFK_CONFIG_DIR`,

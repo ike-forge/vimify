@@ -1,0 +1,72 @@
+schema = 1
+version = "0.1.0"
+# Alacritty for Windows, run from WSL. Its config is separate from a Linux install's.
+binaries = ["alacritty.exe"]
+versions = ">=0.13"
+
+notes = "Alacritty on Windows, reached from WSL. Theme only, as for Linux Alacritty: vi mode's own keys already are h, j, k, l, y, g, G, ctrl+u, ctrl+d and /. The theme is its own file in the Windows home, imported after the user's imports, so colours set in alacritty.toml still win."
+
+[[target]]
+format = "toml"
+strategy = "edit"
+# Alacritty on Windows reads no other location.
+paths = ["$WIN_APPDATA/alacritty/alacritty.toml"]
+
+# Alacritty on Windows expands `~` to the user profile, where the next target writes.
+[target.theme]
+"general.import[=~/.config/alacritty/vimify.toml]" = "~/.config/alacritty/vimify.toml"
+
+[[target]]
+format = "toml"
+strategy = "file"
+paths = ["$WIN_USERPROFILE/.config/alacritty/vimify.toml"]
+template = '''
+[colors.primary]
+foreground = "{text}"
+background = "{base}"
+
+[colors.cursor]
+text = "{base}"
+cursor = "{text}"
+
+[colors.vi_mode_cursor]
+text = "{base}"
+cursor = "{accent}"
+
+[colors.selection]
+text = "{text}"
+background = "{selection}"
+
+[colors.search.matches]
+foreground = "{base}"
+background = "{warning}"
+
+[colors.search.focused_match]
+foreground = "{base}"
+background = "{accent}"
+
+[colors.normal]
+black = "{border}"
+red = "{error}"
+green = "{success}"
+yellow = "{warning}"
+blue = "{accent}"
+magenta = "{special}"
+cyan = "{info}"
+white = "{text}"
+
+[colors.bright]
+black = "{muted}"
+red = "{error}"
+green = "{success}"
+yellow = "{warning}"
+blue = "{accent}"
+magenta = "{special}"
+cyan = "{info}"
+white = "{text}"'''
+
+[target.upstream]
+catppuccin-latte = "themes/catppuccin-latte.toml"
+catppuccin-frappe = "themes/catppuccin-frappe.toml"
+catppuccin-macchiato = "themes/catppuccin-macchiato.toml"
+catppuccin-mocha = "themes/catppuccin-mocha.toml"

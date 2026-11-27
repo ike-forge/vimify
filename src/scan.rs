@@ -26,6 +26,10 @@ pub const DEFAULT_DIRS: &[&str] = &[
     "~/.nix-profile/bin",
     "/snap/bin",
     "/usr/bin",
+    // Windows installs, under WSL. A program's own install dir has no shared bin.
+    "$WIN_USERPROFILE/scoop/shims",
+    "$WIN_PROGRAMDATA/chocolatey/bin",
+    "$WIN_PROGRAMFILES/Alacritty",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

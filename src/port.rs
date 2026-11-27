@@ -341,6 +341,9 @@ const FORBIDDEN_VARS: &[&str] = &[
     "XDG_STATE_HOME",
 ];
 
+/// Windows config dirs, seen from WSL. `$WIN_USERPROFILE/` is held to `HOME_CONFIG_DIRS`.
+const WINDOWS_CONFIG_VARS: &[&str] = &["WIN_APPDATA", "WIN_LOCALAPPDATA"];
+
 /// Named one by one: a wildcard over `~/.*` would reach `~/.ssh` and `~/.aws`.
 /// `.stu` is stu's only config location.
 // less reads `~/.lesskey` when no XDG one exists, so creating the XDG one would hide it.
@@ -358,7 +361,8 @@ fn validate_path(path: &str) -> Result<()> {
     if path.split('/').any(|segment| segment == "..") {
         bail!("path {path} leaves its directory");
     }
-    if let Some(rest) = path.strip_prefix("~/") {
+    let home = ["~/", "$WIN_USERPROFILE/"];
+    if let Some(rest) = home.iter().find_map(|h| path.strip_prefix(h)) {
         if HOME_CONFIG_DIRS.iter().any(|dir| rest.starts_with(dir)) {
             return Ok(());
         }
@@ -368,7 +372,8 @@ fn validate_path(path: &str) -> Result<()> {
         .strip_prefix('$')
         .map(|p| p.split('/').next().unwrap_or(p));
     match var {
-        Some(var) if !FORBIDDEN_VARS.contains(&var) => Ok(()),
+        Some(var) if var.starts_with("WIN_") && WINDOWS_CONFIG_VARS.contains(&var) => Ok(()),
+        Some(var) if !var.starts_with("WIN_") && !FORBIDDEN_VARS.contains(&var) => Ok(()),
         _ => bail!("path {path} is outside the config directories"),
     }
 }
@@ -611,6 +616,9 @@ mod tests {
             "~/.stu/keybindings.toml",
             "$LG_CONFIG_FILE",
             "$CONFIG_DIR/config.yml",
+            "$WIN_APPDATA/a/config.toml",
+            "$WIN_LOCALAPPDATA/a/config.toml",
+            "$WIN_USERPROFILE/.config/a/config.toml",
         ] {
             assert!(validate_path(path).is_ok(), "{path}");
         }
@@ -626,6 +634,10 @@ mod tests {
             "$XDG_CONFIG_HOME/../.ssh/config",
             "~/.config/../.ssh/config",
             "relative/config",
+            "$WIN_USERPROFILE/.ssh/config",
+            "$WIN_USERPROFILE",
+            "$WIN_PROGRAMFILES/a/config.toml",
+            "$WIN_APPDATA/../x",
         ] {
             assert!(validate_path(path).is_err(), "{path}");
         }

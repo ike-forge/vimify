@@ -10,6 +10,7 @@ trap 'rm -rf "$work"' EXIT
 # tool repo commit file...: paths in the upstream repository, globs allowed.
 pins=(
   "alacritty catppuccin/alacritty 3471f96779050275eacc173b540e2d47e7b8820f catppuccin-*.toml"
+  "alacritty-windows catppuccin/alacritty 3471f96779050275eacc173b540e2d47e7b8820f catppuccin-*.toml"
   "bat catppuccin/bat 6810349b28055dce54076712fc05fc68da4b8ec0 themes/*.tmTheme"
   "btop catppuccin/btop f437574b600f1c6d932627050b15ff5153b58fa3 themes/*.theme"
   "gitui catppuccin/gitui df2f59f847e047ff119a105afff49238311b2d36 themes/*.ron"

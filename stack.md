@@ -92,7 +92,8 @@ $ vimify config
 - Progress is per scanned directory, not per file.
 - Scan directories: a built-in list (`/usr/bin`, `/usr/local/bin`,
   `/opt/homebrew/bin`, `/home/linuxbrew/.linuxbrew/bin`, `~/.local/bin`,
-  `~/.cargo/bin`, mise shims, ...) plus user entries from `scan.extra_paths`.
+  `~/.cargo/bin`, mise shims, ..., and under WSL Windows install dirs
+  such as scoop shims) plus user entries from `scan.extra_paths`.
 - A tool is detected when its binary name from the mapping DB is found.
 - Unknown binaries are never listed.
 

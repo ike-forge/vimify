@@ -12,3 +12,4 @@ pub mod render;
 pub mod scan;
 pub mod state;
 pub mod ui;
+pub mod wsl;

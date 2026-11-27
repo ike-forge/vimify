@@ -200,8 +200,15 @@ A tool crossing into another port plans as `update`, because the port version di
 scan dirs, for a tool that reads config through a cache (`bat cache --build`). A failed
 refresh warns: the files are already right.
 
+Under WSL, `$WIN_<NAME>` is the Windows variable `<NAME>` as a Linux path
+(`$WIN_APPDATA` → `/mnt/c/Users/me/AppData/Roaming`), read once from `cmd.exe /u /c set`
+and mapped through the drvfs mounts. Elsewhere it is unset, so Windows paths and scan
+dirs drop out. A Windows install is its own port (`alacritty-windows`): its config is
+separate from a Linux install's, and both can exist.
+
 `port.toml` is checked on load: `paths` stay in
-config locations, and `version_args` and `refresh_args` are plain words. Neither replaces review: a
+config locations (`$WIN_USERPROFILE/` held to the same dirs as `~/`, plus `$WIN_APPDATA`
+and `$WIN_LOCALAPPDATA`), and `version_args` and `refresh_args` are plain words. Neither replaces review: a
 config can run commands, and that is only visible by reading the port.
 
 ### Key notation
@@ -282,6 +289,7 @@ src/
   palette.rs    roles, embedded palettes
   port.rs       port schema, embedded + user loader, validation
   scan.rs       scan dirs, detection, progress events
+  wsl.rs        Windows environment as Linux paths, under WSL
   plan.rs       desired state × state → ops
   render.rs     port + reference → values / template text
   edit/         Editor impls: toml, yaml, lines, block
