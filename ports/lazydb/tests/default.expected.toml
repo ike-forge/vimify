@@ -1,0 +1,10 @@
+# my lazydb config
+theme = "catppuccin-frappe" # was trying this
+default_connection = "dev"
+
+[layout]
+sidebar = 30
+
+[[connections]]
+name = "dev"
+host = "127.0.0.1"

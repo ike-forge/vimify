@@ -1,11 +1,11 @@
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::Stylize;
 use ratatui::text::Line;
-use ratatui::widgets::{Block, Clear, ListItem, ListState};
+use ratatui::widgets::{Clear, ListItem, ListState};
 
 use super::cursor_list;
+use super::theme::{self, Themed};
 
 /// A modal list of fixed choices, so no invalid value can be picked.
 pub struct Picker {
@@ -86,6 +86,10 @@ impl Picker {
         self.cursor = 0;
     }
 
+    pub fn highlighted(&self) -> Option<&str> {
+        self.matches().get(self.cursor).copied()
+    }
+
     /// Nothing to pick when the filter matches nothing.
     fn pick(&self) -> Option<Picked> {
         let choice = self.matches().get(self.cursor)?.to_string();
@@ -107,7 +111,7 @@ impl Picker {
         } else {
             " / search  esc close "
         };
-        let block = Block::bordered()
+        let block = theme::modal()
             .title(format!(" {} ", self.title))
             .title_bottom(hint);
         let inner = block.inner(area);
@@ -117,13 +121,13 @@ impl Picker {
             Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(inner);
 
         if self.searching {
-            let line = Line::from(vec![format!("/{}", self.query).into(), " ".reversed()]);
+            let line = Line::from(vec![format!("/{}", self.query).into(), " ".button()]);
             frame.render_widget(line, search);
         }
 
         let matches = self.matches();
         if matches.is_empty() {
-            frame.render_widget(Line::from("  no match").dim(), list);
+            frame.render_widget(Line::from("  no match").muted(), list);
             return;
         }
         let items = matches

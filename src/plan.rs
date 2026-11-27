@@ -186,7 +186,8 @@ fn edited_by_hand(applied: &Applied) -> bool {
 
 fn file_edited_by_hand(file: &AppliedFile) -> bool {
     let Ok(text) = fs::read_to_string(&file.path) else {
-        return true;
+        // Apply leaves out a file it would create empty.
+        return !file.owned.is_empty();
     };
     if state::hash(text.as_bytes()) == file.file_hash {
         return false;

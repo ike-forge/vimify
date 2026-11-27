@@ -16,3 +16,7 @@ amd64 4d8849e3fd59d10b2f6c8022a3ade8c7e082bf2a2bcd01a7ff0d4ae645b8a89f https://g
 arm64 b1a1a010991f22c1e425aa1d7ee531ac3645499dddba5e44e39c809c5a8f323f https://github.com/janosmiko/lfk/releases/download/v0.19.4/lfk_0.19.4_linux_arm64.tar.gz lfk
 amd64 78aa850772f068b44eefa91732e345b30bcd17476ac23cb808f6b285a8162126 https://github.com/lusingander/stu/releases/download/v0.7.6/stu-0.7.6-x86_64-unknown-linux-gnu.tar.gz stu
 arm64 d2bd884ede4ad05483847719daa4343de792f242c711df9ac8e35112caae1965 https://github.com/lusingander/stu/releases/download/v0.7.6/stu-0.7.6-aarch64-unknown-linux-gnu.tar.gz stu
+amd64 f9f5601dbb595bc90113b536443bb3603c62d53ed24001cc2ef98419cb61f197 https://github.com/ike-forge/lazydb/releases/download/v0.4.0/ld-app-x86_64-unknown-linux-gnu.tar.xz lazydb
+arm64 28e7f3dcc3c3888a77503ec206ec405c72cc653189aeae2bca052139a72cfc79 https://github.com/ike-forge/lazydb/releases/download/v0.4.0/ld-app-aarch64-unknown-linux-gnu.tar.xz lazydb
+amd64 0a7e61f8e16658dd493d680300ce70ed3c6de14a0bf3a000f18a02b2ea832b61 https://github.com/ike-forge/wingmux/releases/download/v0.4.0/wingmux-x86_64-unknown-linux-gnu.tar.xz wingmux
+arm64 da19d0c6f853df1c5957f5fd796c5d49a4f722be11231bbd77965f699eb9dbff https://github.com/ike-forge/wingmux/releases/download/v0.4.0/wingmux-aarch64-unknown-linux-gnu.tar.xz wingmux

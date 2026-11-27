@@ -22,6 +22,8 @@ blank: the tool has no such action
 | kitty      | ≥ 0.41   |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |        |  ➖  |  ✅   |
 | bat        | ≥ 0.25   |  ➖  |  ➖  |  ➖  |  ➖   |      |        |  ➖  |  ✅   |
 | k9s        | ≥ 0.40   |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ✅  |  ✅   |
+| lazydb     | ≥ 0.1    |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ➖  |  ✅   |
+| wingmux    | all      |  ➖  |  ➖  |  ➖  |  ➖   |      |   ➖   |  ➖  |  ✅   |
 
 | Tool       | top | bottom | page_up | page_down | search | help |
 | ---------- | :-: | :----: | :-----: | :-------: | :----: | :--: |
@@ -38,6 +40,8 @@ blank: the tool has no such action
 | kitty      | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | bat        | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | k9s        | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
+| lazydb     | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
+| wingmux    | ➖  |   ➖   |   ➖    |    ➖     |        |  ➖  |
 
 Outside its range a tool still gets the nearest port, shown as `untested` on another
 major version ([architecture.md](architecture.md#sources-and-versioning)).
@@ -91,6 +95,13 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 - **less**: keys only, and for every program paging through less: bat, man, git. left
   and right scroll sideways; h no longer opens help, H still does. help is not mapped:
   ? is backward search, as in vim. BusyBox less reads no lesskey file.
+- **lazydb**: theme only; its keys are fixed and already vim's. Every vimify theme is
+  built into lazydb, which does not take the accent. A theme in a project's
+  `.lazydb.toml` or `--config` wins.
+- **wingmux**: theme only; its keys are fixed and already vim's. Catppuccin is
+  wingmux's own and does not take the accent; other themes are written as a `vimify`
+  theme file. A pick with ctrl-t overwrites vimify's and shows as a manual edit.
+  wingmux has no `--version`, so it always shows as `untested`.
 
 ## Files written
 
@@ -108,6 +119,8 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 | lazydocker | `lazydocker/config.yml`                                       |
 | bat        | `bat/config`, `bat/themes/vimify.tmTheme`                     |
 | kitty      | `kitty/kitty.conf` (marked block)                             |
+| lazydb     | `lazydb/config.toml`                                          |
+| wingmux    | `wingmux/config.toml`, `wingmux/themes/vimify.toml` (non-Catppuccin themes) |
 | alacritty  | `alacritty/alacritty.toml`, or `alacritty.toml`, `~/.alacritty.toml` if it exists; `~/.config/alacritty/vimify.toml` |
 
 Paths are relative to `$XDG_CONFIG_HOME` unless they start with `~`, or a tool's own

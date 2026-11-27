@@ -5,6 +5,7 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{List, ListItem, Paragraph, Wrap};
 
+use super::theme::{self, Themed};
 use crate::paths;
 use crate::plan::{Action, Op};
 use crate::reference::Tools;
@@ -44,16 +45,16 @@ impl ConfirmScreen {
         let mut warning_text = if self.ops.iter().any(|op| op.action.writes()) {
             vec![Line::from(
                 "⚠️ Config for these tools will be overridden. Each existing file is backed up next to itself first."
-                    .yellow()
+                    .warning()
                     .bold(),
             )]
         } else {
-            vec![Line::from("Nothing to apply.".dim())]
+            vec![Line::from("Nothing to apply.".muted())]
         };
         if self.ops.iter().any(|op| op.action.manual()) {
             warning_text.push(Line::from(
                 "⚠️ Shortcuts or theme were changed by hand. Confirming overrides those changes; a copy stays in the backup."
-                    .red()
+                    .error()
                     .bold(),
             ));
         }
@@ -71,10 +72,10 @@ impl ConfirmScreen {
         frame.render_widget(self.list(), list);
         frame.render_widget(Paragraph::new(legend_lines), legend);
         frame.render_widget(
-            Line::from(vec!["Managed on later runs: ".dim(), managed.into()]),
+            Line::from(vec!["Managed on later runs: ".muted(), managed.into()]),
             tools,
         );
-        frame.render_widget(Line::from("y confirm  n back  q quit").dim(), footer);
+        frame.render_widget(Line::from("y confirm  n back  q quit").muted(), footer);
     }
 
     /// One line per action present, in first-seen order.
@@ -90,7 +91,7 @@ impl ConfirmScreen {
             .map(|(label, action)| {
                 Line::from(vec![
                     Span::styled(format!("{label:12}"), style(action)),
-                    Span::from(meaning(action)).dim(),
+                    Span::from(meaning(action)).muted(),
                 ])
             })
             .collect()
@@ -102,8 +103,8 @@ impl ConfirmScreen {
             let style = style(&op.action);
             let paths = op.action.paths();
             let detail = match paths.first() {
-                Some(path) => Span::from(paths::display(path)).dim(),
-                None => Span::from("not supported yet").dim(),
+                Some(path) => Span::from(paths::display(path)).muted(),
+                None => Span::from("not supported yet").muted(),
             };
             let mut spans = vec![
                 Span::styled(format!("{:12}", op.action.label()), style),
@@ -112,11 +113,11 @@ impl ConfirmScreen {
             ];
             if op.action.manual() {
                 let force = format!("  updated manually, force {}", op.action.label());
-                spans.push(Span::from(force).red());
+                spans.push(Span::from(force).error());
             }
             let rest = paths.iter().skip(1).map(|path| {
                 let indent = " ".repeat(12 + width + 2);
-                Line::from(format!("{indent}{}", paths::display(path)).dim())
+                Line::from(format!("{indent}{}", paths::display(path)).muted())
             });
             let lines: Vec<Line> = std::iter::once(Line::from(spans)).chain(rest).collect();
             ListItem::new(lines)
@@ -126,11 +127,11 @@ impl ConfirmScreen {
 
 fn style(action: &Action) -> Style {
     match action {
-        Action::Apply { .. } => Style::new().blue(),
-        Action::Create { .. } => Style::new().green(),
-        Action::Update { .. } => Style::new().yellow(),
-        Action::Revert { .. } => Style::new().red(),
-        Action::Current { .. } | Action::Unsupported => Style::new().dim(),
+        Action::Apply { .. } => theme::fg(|t| t.accent),
+        Action::Create { .. } => theme::fg(|t| t.success),
+        Action::Update { .. } => theme::fg(|t| t.warning),
+        Action::Revert { .. } => theme::fg(|t| t.error),
+        Action::Current { .. } | Action::Unsupported => theme::fg(|t| t.muted),
     }
 }
 

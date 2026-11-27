@@ -277,9 +277,13 @@ fn restore_in(current: &mut dyn TableLike, original: Option<&dyn TableLike>, pat
         }
     }
     match original.and_then(|table| table.get(key)) {
-        Some(item) => {
-            current.insert(key, item.clone());
-        }
+        // In place: `insert` replaces the key too, which holds the comment above it.
+        Some(item) => match current.get_mut(key) {
+            Some(slot) => *slot = item.clone(),
+            None => {
+                current.insert(key, item.clone());
+            }
+        },
         None => {
             current.remove(key);
         }
@@ -454,6 +458,13 @@ mod tests {
             out,
             "# top\n[a]\nn = 5 # five\ns = ['red'] # r\nmine = 1 # keep\n"
         );
+    }
+
+    #[test]
+    fn restore_keeps_the_comment_above_the_key() {
+        let original = "# header\ntheme = \"a\"\n";
+        let edited = edit(original, &["theme"], Value::Str("b".into())).unwrap();
+        assert_eq!(restore(&edited, &["theme"], original), original);
     }
 
     #[test]

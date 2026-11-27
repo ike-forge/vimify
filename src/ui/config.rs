@@ -7,8 +7,10 @@ use ratatui::widgets::{ListItem, ListState, Paragraph, Wrap};
 
 use super::cursor_list;
 use super::picker::{Picked, Picker};
+use super::theme::Themed;
+use crate::actions;
+use crate::palette::{self, Palette};
 use crate::reference::Reference;
-use crate::{actions, palette};
 
 /// Edits are kept here until `Save changes`.
 pub struct ConfigScreen {
@@ -40,6 +42,15 @@ impl ConfigScreen {
     /// A text input or the theme picker takes every key, `q` and Esc included.
     pub fn editing(&self) -> bool {
         self.input.is_some() || self.theme.is_some()
+    }
+
+    /// The palette to paint with, previewing the picker's highlighted theme. An accent
+    /// that theme lacks gives way to its own.
+    pub fn palette(&self) -> Option<Palette> {
+        let picked = self.theme.as_ref().and_then(Picker::highlighted);
+        let palette = palette::load(picked.unwrap_or(&self.reference.theme)).ok()?;
+        let accent = self.reference.accent.as_deref();
+        Some(palette.clone().with_accent(accent).unwrap_or(palette))
     }
 
     /// Returns true on save.
@@ -132,13 +143,13 @@ impl ConfigScreen {
         .areas(frame.area());
 
         let fields = (0..fields).map(|i| {
-            let label = format!("{:10}", name(i)).dim();
+            let label = format!("{:10}", name(i)).muted();
             let shown = match &self.input {
                 Some(input) if i + FIRST_FIELD == self.cursor => {
                     return ListItem::new(Line::from(vec![
                         label,
                         input.clone().into(),
-                        " ".reversed(),
+                        " ".button(),
                     ]));
                 }
                 _ => value(&self.reference, i),
@@ -146,13 +157,13 @@ impl ConfigScreen {
             let value = if shown == value(&self.original, i) {
                 Span::from(shown.to_owned())
             } else {
-                Span::from(format!("{shown} *")).yellow()
+                Span::from(format!("{shown} *")).warning()
             };
             ListItem::new(Line::from(vec![label, value]))
         });
         let button = |row: usize, label: &'static str| {
             let marker = if self.cursor == row { "› " } else { "  " };
-            let label = format!(" {label} ").reversed();
+            let label = format!(" {label} ").button();
             let label = if self.cursor == row {
                 label.bold()
             } else {
@@ -173,7 +184,7 @@ impl ConfigScreen {
         frame.render_stateful_widget(cursor_list(fields.collect()), list, &mut state);
         if let Some(e) = &self.error {
             frame.render_widget(
-                Paragraph::new(e.as_str()).red().wrap(Wrap { trim: true }),
+                Paragraph::new(e.as_str()).error().wrap(Wrap { trim: true }),
                 error,
             );
         }
@@ -182,7 +193,7 @@ impl ConfigScreen {
         } else {
             "enter edit  q quit without saving"
         };
-        frame.render_widget(Line::from(hint).dim(), footer);
+        frame.render_widget(Line::from(hint).muted(), footer);
         if let Some(picker) = &self.theme {
             // Over the theme's value: past the cursor symbol and the 10-wide label.
             let anchor = Rect::new(list.x + 12, list.y, 0, 0);
@@ -264,6 +275,20 @@ mod tests {
         assert!(!screen.editing());
         assert_eq!(screen.reference().theme, "solarized-dark");
         assert!(draw(80, 20, |f| screen.render(f)).contains("solarized-dark *"));
+    }
+
+    #[test]
+    fn the_palette_previews_the_highlighted_theme() {
+        let mut screen = ConfigScreen::new(Reference::default());
+        press(&mut screen, "j");
+        screen.handle(KeyCode::Enter);
+        press(&mut screen, "/sol");
+        let preview = screen.palette().unwrap();
+        assert_eq!(
+            preview.role("base"),
+            palette::load("solarized-dark").unwrap().role("base")
+        );
+        assert_eq!(screen.reference().theme, Reference::default().theme);
     }
 
     #[test]

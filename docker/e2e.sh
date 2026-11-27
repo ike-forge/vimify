@@ -63,7 +63,7 @@ reset() {
   rm -rf ~/.config/lazygit ~/.config/lazydocker ~/.config/lfk ~/.config/lazysql \
     ~/.config/bat ~/.config/btop ~/.config/k9s ~/.config/yazi ~/.stu ~/.config/lesskey ~/.config/gitui \
     ~/.config/vimify ~/.local/state/vimify ~/.cache/vimify \
-    ~/.config/kitty ~/.config/alacritty
+    ~/.config/kitty ~/.config/alacritty ~/.config/lazydb ~/.config/wingmux
   mkdir -p ~/.config/lazysql
   cp /tmp/lazysql.seed "$LAZYSQL"
 }
@@ -780,6 +780,41 @@ test_k9s_loads_the_skin() {
     fail 'accent colour not on screen'
     screen | sed 's/^/    | /'
   }
+}
+
+test_lazydb_shows_its_catppuccin_theme() {
+  reset
+  apply
+  close
+  in_file ~/.config/lazydb/config.toml 'theme = "catppuccin-frappe"'
+  tmux -u new-session -d -s app -x 150 -y 40 "$TRUECOLOR COLORTERM=truecolor lazydb; sleep 60"
+  wait_for 'No connection' || return
+  sleep 1
+  screen -e | grep -aq "$BASE_BG" || fail 'base background not on screen'
+}
+
+# Catppuccin is built in; another theme is the palette, in a theme file of its own.
+test_wingmux_takes_the_palette_theme_and_drops_it() {
+  reset
+  mkdir -p ~/.config/vimify /tmp/wing-demo
+  git -C /tmp/wing-demo init -q
+  printf 'theme = "solarized-dark"\n' >"$REFERENCE"
+  apply
+  close
+  in_file ~/.config/wingmux/config.toml 'theme = "vimify"'
+  tmux -u new-session -d -s app -x 150 -y 40 -c /tmp/wing-demo "$TRUECOLOR COLORTERM=truecolor wingmux; sleep 60"
+  wait_for 'Repositories' || return
+  sleep 1
+  # #002b36.
+  screen -e | grep -aq '48;2;0;43;54' || fail 'palette background not on screen'
+  close
+  printf 'theme = "catppuccin-frappe"\n' >"$REFERENCE"
+  apply
+  in_file ~/.config/wingmux/config.toml 'theme = "catppuccin-frappe"'
+  absent ~/.config/wingmux/themes/vimify.toml
+  confirm
+  on_screen 'current .*wingmux'
+  close
 }
 
 tests=$(declare -F | awk '{print $3}' | grep '^test_')

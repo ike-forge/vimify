@@ -163,7 +163,8 @@ catppuccin-frappe = "themes/frappe/{accent}.yml"
 An upstream file replaces the template of a `block` or `file` target, or is merged
 setting by setting into an `edit` target (YAML only). `{accent}` in its path takes
 the accent's name. A theme with neither falls back to `theme` and the template, so
-every port keeps a palette version. A setting the new source no longer writes, as
+every port keeps a palette version, unless the tool ships every vimify theme and its
+custom themes are out of the editors' reach (lazydb). A setting the new source no longer writes, as
 after a theme change, goes back to its backup value.
 
 Upstream themes are committed under `ports/<tool>/themes/` by
@@ -247,6 +248,9 @@ A block is an editor too, with its text as the one owned setting.
 - Creating a missing file needs no backup. State records none, and `edit` revert
   deletes the file. A first apply over an existing file always backs up, even if
   the output is identical, or revert would delete the user's file.
+- A file vimify would create empty is left out, and one it created is removed once
+  empty: a theme file only a palette theme fills (wingmux) does not linger under a
+  builtin one.
 - Order is backup, state, write. A crash before the write leaves state pointing
   at a real backup; a failed write rolls state back.
 - Revert backs up a file edited since apply, and removes state last. A lost
@@ -284,7 +288,8 @@ src/
   backup.rs     reuse an identical .bak, else copy to the first free name
   apply.rs      strategies, atomic write, revert
   state.rs      applied-state store
-  ui/           ratatui screens: config, scan, select, rollback, confirm
+  ui/           ratatui screens: config, scan, select, rollback, confirm; drawn in
+                the reference palette, previewed live in the theme picker
 ```
 
 ## Testing

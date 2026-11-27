@@ -18,7 +18,7 @@ ARG TARGETARCH
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       alacritty bat btop ca-certificates curl git kitty less python3 sqlite3 tmux unzip \
+       alacritty bat btop ca-certificates curl git kitty less python3 sqlite3 tmux unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
 # Debian ships bat as batcat.
 RUN ln -s /usr/bin/batcat /usr/local/bin/bat
@@ -36,7 +36,7 @@ RUN set -eu; \
       mkdir x; \
       case "$file" in \
         *.zip) unzip -q "$file" -d x ;; \
-        *) tar -xzf "$file" -C x ;; \
+        *) tar -xf "$file" -C x ;; \
       esac; \
       for bin in $bins; do \
         find x -type f -name "$bin" -exec install -m 755 {} /usr/local/bin/ \; ; \

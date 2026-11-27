@@ -206,7 +206,11 @@ impl Target {
     }
 
     fn empty(&self) -> bool {
-        self.keys.is_empty() && self.theme.is_empty() && self.template.is_none()
+        self.keys.is_empty()
+            && self.theme.is_empty()
+            && self.template.is_none()
+            && self.builtin.is_empty()
+            && self.upstream.is_empty()
     }
 }
 

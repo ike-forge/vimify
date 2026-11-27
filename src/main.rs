@@ -35,7 +35,7 @@ fn main() -> Result<()> {
         }
         _ => reference::load()?,
     };
-    reference.palette()?;
+    ui::set_theme(&reference.palette()?);
     match command {
         Command::Config => config(&reference),
         Command::Apply { yes: false } => apply(&reference, ports),

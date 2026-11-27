@@ -53,18 +53,9 @@ impl State {
         if let Some(previous) = self.tools.get(tool) {
             for old in &previous.files {
                 match applied.files.iter_mut().find(|f| f.path == old.path) {
-                    Some(file) => {
-                        file.backup = old.backup.clone();
-                        // A changed editor means apply already took the old keys out.
-                        if (old.format, old.strategy) != (file.format, file.strategy) {
-                            continue;
-                        }
-                        for (setting, value) in &old.owned {
-                            file.owned
-                                .entry(setting.clone())
-                                .or_insert_with(|| value.clone());
-                        }
-                    }
+                    // Owned keys are not carried over: apply already put back the ones
+                    // it no longer writes.
+                    Some(file) => file.backup = old.backup.clone(),
                     None => applied.files.push(old.clone()),
                 }
             }
@@ -191,7 +182,7 @@ mod tests {
     }
 
     #[test]
-    fn reapply_keeps_keys_it_no_longer_writes() {
+    fn reapply_forgets_keys_it_no_longer_writes() {
         let mut state = State::default();
         state.record("a", applied(None));
         let mut newer = file("/c/config.yml", None);
@@ -201,7 +192,7 @@ mod tests {
 
         let owned = &state.tools["a"].files[0].owned;
         assert_eq!(owned["a.b"], Value::Str("n".into()));
-        assert!(owned.contains_key("a.c"));
+        assert!(!owned.contains_key("a.c"));
     }
 
     #[test]

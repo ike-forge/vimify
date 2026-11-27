@@ -4,13 +4,14 @@ mod picker;
 mod rollback;
 mod scan;
 mod select;
+mod theme;
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{HighlightSpacing, List, ListItem};
 use ratatui::{DefaultTerminal, Frame};
@@ -24,6 +25,8 @@ use confirm::{Choice, ConfirmScreen};
 use rollback::RollbackScreen;
 use scan::ScanScreen;
 use select::SelectScreen;
+use theme::Themed;
+pub use theme::set as set_theme;
 
 /// What the user accepted on the confirm screen.
 pub struct Outcome {
@@ -166,7 +169,10 @@ pub fn config(reference: &Reference) -> Result<Option<Reference>> {
     let mut screen = ConfigScreen::new(reference.clone());
     with_terminal(|terminal| {
         loop {
-            terminal.draw(|f| screen.render(f))?;
+            terminal.draw(|f| {
+                theme::background(f);
+                screen.render(f);
+            })?;
             let Some(key) = next_key()? else {
                 continue;
             };
@@ -176,6 +182,9 @@ pub fn config(reference: &Reference) -> Result<Option<Reference>> {
             }
             if screen.handle(key.code) {
                 return Ok(Some(screen.reference().clone()));
+            }
+            if let Some(palette) = screen.palette() {
+                theme::set(&palette);
             }
         }
     })
@@ -198,14 +207,17 @@ fn run(
 ) -> Result<Option<Outcome>> {
     loop {
         let show_scan = tick(&mut screen);
-        terminal.draw(|f| match &screen {
-            Screen::Scan(s) => {
-                if show_scan {
-                    s.render(f);
+        terminal.draw(|f| {
+            theme::background(f);
+            match &screen {
+                Screen::Scan(s) => {
+                    if show_scan {
+                        s.render(f);
+                    }
                 }
+                Screen::Pick(p) => p.render(f),
+                Screen::Confirm(_, c) => c.render(f),
             }
-            Screen::Pick(p) => p.render(f),
-            Screen::Confirm(_, c) => c.render(f),
         })?;
         let Some(key) = next_key()? else {
             continue;
@@ -265,7 +277,11 @@ fn cursor_list(items: Vec<ListItem<'static>>) -> List<'static> {
 }
 
 fn row(checked: bool, label: Vec<Span<'static>>) -> ListItem<'static> {
-    let checkbox = if checked { "[x] ".blue() } else { "[ ] ".dim() };
+    let checkbox = if checked {
+        "[x] ".accent()
+    } else {
+        "[ ] ".muted()
+    };
     ListItem::new(Line::from([vec![checkbox], label].concat()))
 }
 

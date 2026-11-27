@@ -1,0 +1,6 @@
+# wingmux
+theme = "dracula"
+poll_interval_ms = 250
+
+[worktrees]
+delete_branch = false

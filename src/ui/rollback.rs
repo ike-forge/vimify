@@ -5,6 +5,7 @@ use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{ListItem, ListState};
 
+use super::theme::Themed;
 use super::{cursor_list, row};
 use crate::paths;
 use crate::state::State;
@@ -89,10 +90,10 @@ impl RollbackScreen {
         let all = self.tools.iter().all(|t| t.checked);
         let none = !self.tools.iter().any(|t| t.checked);
         let items = [
-            ListItem::new(Line::from(" Revert changes ".reversed())),
+            ListItem::new(Line::from(" Revert changes ".button())),
             row(all, vec!["select all".into()]),
             row(none, vec!["select none".into()]),
-            ListItem::new(Line::from("─".repeat(width.max("select none".len()) + 4)).dim()),
+            ListItem::new(Line::from("─".repeat(width.max("select none".len()) + 4)).muted()),
         ]
         .into_iter()
         .chain(self.tools.iter().map(|tool| {
@@ -100,7 +101,7 @@ impl RollbackScreen {
                 tool.checked,
                 vec![
                     Span::from(format!("{:width$}  ", tool.name)),
-                    Span::from(tool.path.clone()).dim(),
+                    Span::from(tool.path.clone()).muted(),
                 ],
             )
         }));
@@ -114,7 +115,7 @@ impl RollbackScreen {
 
         frame.render_widget(Line::from(vec!["vimify".bold(), " rollback".into()]), title);
         frame.render_stateful_widget(cursor_list(items.collect()), list, &mut state);
-        frame.render_widget(Line::from("space mark for revert  q quit").dim(), footer);
+        frame.render_widget(Line::from("space mark for revert  q quit").muted(), footer);
     }
 }
 

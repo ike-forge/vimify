@@ -3,8 +3,9 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Clear, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{Clear, ListItem, ListState, Paragraph, Wrap};
 
+use super::theme::{self, Themed};
 use super::{cursor_list, row};
 use crate::paths;
 use crate::plan::Selection;
@@ -156,7 +157,10 @@ impl SelectScreen {
             .areas(frame.area());
         let [list, footer] =
             Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(body);
-        frame.render_widget(Line::from("space toggle  i details  q quit").dim(), footer);
+        frame.render_widget(
+            Line::from("space toggle  i details  q quit").muted(),
+            footer,
+        );
 
         let width = self
             .tools
@@ -172,19 +176,19 @@ impl SelectScreen {
             }
         };
         let items = [
-            ListItem::new(Line::from(" Apply changes ".reversed())),
+            ListItem::new(Line::from(" Apply changes ".button())),
             ListItem::new(""),
             radio(
                 self.everywhere,
                 vec![
                     "apply everywhere".into(),
-                    "  every supported tool, also ones installed later".dim(),
+                    "  every supported tool, also ones installed later".muted(),
                 ],
             ),
             radio(!self.everywhere, vec!["select manually".into()]),
             ListItem::new(""),
             manual(row(self.none_checked(), vec!["select none".into()])),
-            ListItem::new(Line::from("─".repeat(width.max("select manually".len()) + 4)).dim()),
+            ListItem::new(Line::from("─".repeat(width.max("select manually".len()) + 4)).muted()),
         ]
         .into_iter()
         .chain(self.tools.iter().map(|tool| {
@@ -192,20 +196,20 @@ impl SelectScreen {
             let version = format!("{:9}", version_text(tool));
             if !tool.supported() {
                 let text = format!("    {name}{version}not supported yet");
-                return ListItem::new(Line::from(text).dim());
+                return ListItem::new(Line::from(text).muted());
             }
             let status = if tool.untested {
-                "untested ".yellow()
+                "untested ".warning()
             } else {
-                "supported".green()
+                "supported".success()
             };
             manual(row(
                 tool.checked,
                 vec![
                     Span::from(name),
-                    Span::from(version).dim(),
+                    Span::from(version).muted(),
                     status,
-                    Span::from(format!("  {}", paths::display(&tool.detection.path))).dim(),
+                    Span::from(format!("  {}", paths::display(&tool.detection.path))).muted(),
                 ],
             ))
         }));
@@ -243,7 +247,11 @@ impl SelectScreen {
 }
 
 fn radio(on: bool, label: Vec<Span<'static>>) -> ListItem<'static> {
-    let button = if on { "(•) ".blue() } else { "( ) ".dim() };
+    let button = if on {
+        "(•) ".accent()
+    } else {
+        "( ) ".muted()
+    };
     ListItem::new(Line::from([vec![button], label].concat()))
 }
 
@@ -267,7 +275,7 @@ fn render_info(frame: &mut Frame, tool: &Tool, anchor: Rect) {
         centered(screen, 76, height)
     };
     frame.render_widget(Clear, area);
-    let block = Block::bordered()
+    let block = theme::modal()
         .title(format!(" {} ", tool.detection.port))
         .title_bottom(" any key closes ");
     frame.render_widget(

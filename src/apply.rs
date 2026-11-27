@@ -166,6 +166,8 @@ struct Pending<'a> {
     existing: Option<String>,
     target: &'a Target,
     output: Output,
+    /// Left out or removed: empty, and holding nothing of the user's.
+    absent: bool,
 }
 
 /// All of a tool's files or none: a tool half configured may not even start.
@@ -210,11 +212,18 @@ fn apply_tool(
                 transform(tool, target, cx.reference, cx.palette, &original)
             })()
             .with_context(|| format!("{}", path.display()))?;
+            // A theme file that only a palette theme fills, under a builtin one.
+            let created = match recorded {
+                Some(file) => file.backup.is_none(),
+                None => existing.is_none(),
+            };
+            let absent = created && output.text.is_empty();
             Ok(Pending {
                 path,
                 existing,
                 target,
                 output,
+                absent,
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -274,8 +283,12 @@ fn apply_tool(
 /// A failure puts back the files already written, so state and disk stay in step.
 fn write_all(pending: &[Pending]) -> Result<()> {
     for (done, file) in pending.iter().enumerate() {
-        let written = fsx::write_atomic(file.path, &file.output.text)
-            .with_context(|| format!("{}", file.path.display()));
+        let written = if file.absent {
+            remove(file.path)
+        } else {
+            fsx::write_atomic(file.path, &file.output.text)
+        }
+        .with_context(|| format!("{}", file.path.display()));
         if written.is_err() {
             for file in &pending[..done] {
                 let _ = match &file.existing {
@@ -287,6 +300,13 @@ fn write_all(pending: &[Pending]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn remove(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }
 
 /// One file of a revert, computed before any file is touched.
@@ -331,12 +351,7 @@ fn revert_tool(
                         .with_context(|| format!("{}", path.display()))?;
                 }
             }
-            None => match fs::remove_file(path) {
-                Err(e) if e.kind() != io::ErrorKind::NotFound => {
-                    return Err(e).with_context(|| format!("{}", path.display()));
-                }
-                _ => {}
-            },
+            None => remove(path).with_context(|| format!("{}", path.display()))?,
         }
     }
     // State last: after a crash the tool still counts as applied, and a retry restores
@@ -1518,6 +1533,36 @@ mod tests {
 
         fx.run(revert(&path), "b").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), input);
+    }
+
+    #[test]
+    fn a_file_only_a_palette_theme_fills_is_left_out_under_a_builtin_one() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("vimify.toml");
+        let mut fx = Fixture::new();
+        let text = "schema = 1\nversion = \"1\"\nbinaries = [\"t\"]\n[[target]]\nformat = \"toml\"\nstrategy = \"edit\"\npaths = []\n[target.theme]\nbg = \"{base}\"\n[target.builtin.catppuccin-frappe]\n";
+        fx.ports = vec![port::parse("t", text).unwrap()];
+        let apply = Action::Apply {
+            paths: vec![path.clone()],
+        };
+        fx.run(apply, "a").unwrap();
+        assert!(!path.exists());
+
+        fx.reference.theme = "solarized-dark".into();
+        fx.palette = palette::load("solarized-dark").unwrap();
+        let update = || Action::Update {
+            paths: vec![path.clone()],
+            manual: false,
+        };
+        fx.run(update(), "b").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "bg = \"#002b36\"\n");
+
+        fx.reference.theme = "catppuccin-frappe".into();
+        fx.palette = palette::load("catppuccin-frappe").unwrap();
+        fx.run(update(), "c").unwrap();
+        assert!(!path.exists());
+        fx.run(revert(&path), "c").unwrap();
+        assert!(!path.exists());
     }
 
     /// Golden files cover the default theme; this covers every other source of each port.
