@@ -76,6 +76,11 @@ help = "?"
 
 [scan]
 extra_paths = ["~/tools/bin"]
+
+# For a tool run with --config, single-file tools only. Every file listed is written;
+# the default location is not, unless listed.
+[paths]
+lazysql = ["~/.config/lazysql/config.toml", "~/work/lazysql.toml"]
 ```
 
 Themes: `catppuccin-latte`, `catppuccin-frappe`, `catppuccin-macchiato`,

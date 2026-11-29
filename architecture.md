@@ -4,7 +4,7 @@
 
 | Term          | Meaning                                                              |
 | ------------- | -------------------------------------------------------------------- |
-| Reference     | User's `~/.config/vimify/config.toml`: theme, accent, keys, scan paths, tools. Unset theme and actions take built-in defaults |
+| Reference     | User's `~/.config/vimify/config.toml`: theme, accent, keys, scan paths, tools, config paths. Unset theme and actions take built-in defaults |
 | Action        | A vimify-defined verb (`down`, `yank`, ...) bound to a key in the reference |
 | Role          | A semantic colour slot (`accent`, `selection`, ...) filled by a palette |
 | Palette       | Role → hex map for one theme (`catppuccin-frappe`). Ships with vimify. A palette with `[accents]` lets the reference pick its `accent` by name |
@@ -104,6 +104,13 @@ paths = [                  # first existing wins; first resolvable is created
 "gui.theme.activeBorderColor" = ["{accent}", "bold"]
 "gui.theme.selectedLineBgColor" = ["{selection}"]
 ```
+
+`[paths]` in the reference replaces a tool's `paths` with the user's files, for a tool
+run with `--config`. Each file becomes its own target and every one is written; one
+missing is created, its directory must exist. Only single-file ports take it: a list
+does not say which of several files it replaces. A file added to the list plans as
+`update`; one dropped from it is left as it is, and stays in state so rollback still
+restores it.
 
 `{role}` fills anywhere in a value (`'"{accent}"'`), for tools that want it quoted.
 A TOML `true` or `false` stays a bool, for YAML and TOML fields that refuse the

@@ -24,6 +24,9 @@ pub struct Reference {
     pub scan: Scan,
     /// Unset until the first selection is saved.
     pub tools: Option<Tools>,
+    /// Tool → config files to write in place of the port's, for a tool run with
+    /// another config (`--config`). Every file is written, not the first existing.
+    pub paths: BTreeMap<String, Vec<String>>,
 }
 
 /// The tools vimify manages. Opt-in: a tool not listed is never written.
@@ -78,6 +81,7 @@ impl Default for Reference {
             keys: default_keys(),
             scan: Scan::default(),
             tools: None,
+            paths: BTreeMap::new(),
         }
     }
 }

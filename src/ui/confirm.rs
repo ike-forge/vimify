@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout};
@@ -102,27 +104,40 @@ impl ConfirmScreen {
         List::new(self.ops.iter().map(|op| {
             let style = style(&op.action);
             let paths = op.action.paths();
-            let detail = match paths.first() {
-                Some(path) => Span::from(paths::display(path)).muted(),
-                None => Span::from("not supported yet").muted(),
-            };
             let mut spans = vec![
                 Span::styled(format!("{:12}", op.action.label()), style),
                 Span::from(format!("{:width$}  ", op.tool)),
-                detail,
             ];
+            match paths.first() {
+                Some(path) => spans.extend(file(&op.action, path)),
+                None => spans.push(Span::from("not supported yet").muted()),
+            }
             if op.action.manual() {
                 let force = format!("  updated manually, force {}", op.action.label());
                 spans.push(Span::from(force).error());
             }
             let rest = paths.iter().skip(1).map(|path| {
-                let indent = " ".repeat(12 + width + 2);
-                Line::from(format!("{indent}{}", paths::display(path)).muted())
+                let indent = Span::from(" ".repeat(12 + width + 2));
+                Line::from(
+                    std::iter::once(indent)
+                        .chain(file(&op.action, path))
+                        .collect::<Vec<_>>(),
+                )
             });
             let lines: Vec<Line> = std::iter::once(Line::from(spans)).chain(rest).collect();
             ListItem::new(lines)
         }))
     }
+}
+
+/// A tool with some files existing applies as a whole; the missing ones are named.
+fn file(action: &Action, path: &Path) -> Vec<Span<'static>> {
+    let mut spans = vec![Span::from(paths::display(path)).muted()];
+    let partial = matches!(action, Action::Apply { .. } | Action::Update { .. });
+    if partial && !path.exists() {
+        spans.push(Span::styled("  create", theme::fg(|t| t.success)));
+    }
+    spans
 }
 
 fn style(action: &Action) -> Style {

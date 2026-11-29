@@ -152,16 +152,30 @@ fn fresh(port: &Port) -> Action {
 }
 
 fn update(applied: &Applied, port: &Port, reference_hash: &str) -> Action {
-    let manual = edited_by_hand(applied);
-    if !manual && applied.port_version == port.version && applied.reference_hash == reference_hash {
+    let paths: Option<Vec<_>> = port.targets.iter().map(|t| keep_path(applied, t)).collect();
+    // State keeps files no longer targeted, for rollback; apply must not act on them.
+    let targeted = |f: &&AppliedFile| paths.as_ref().is_none_or(|p| p.contains(&f.path));
+    let manual = applied
+        .files
+        .iter()
+        .filter(targeted)
+        .any(file_edited_by_hand);
+    let added = paths
+        .iter()
+        .flatten()
+        .any(|path| !applied.files.iter().any(|f| f.path == *path));
+    if !manual
+        && !added
+        && applied.port_version == port.version
+        && applied.reference_hash == reference_hash
+    {
         return Action::Current {
-            paths: applied.paths(),
+            paths: paths.unwrap_or_else(|| applied.paths()),
         };
     }
     if !port.writable() {
         return Action::Unsupported;
     }
-    let paths: Option<Vec<_>> = port.targets.iter().map(|t| keep_path(applied, t)).collect();
     match paths {
         Some(paths) => Action::Update { paths, manual },
         None => Action::Unsupported,
@@ -595,5 +609,65 @@ mod tests {
         let (chosen, resolved) = preselect(&found, &ports, &listed);
         assert_eq!(chosen, selection(&["a"], &["b"]));
         assert_eq!(resolved.len(), 3);
+    }
+
+    #[test]
+    fn a_changed_file_list_updates_the_tool() {
+        let dir = TempDir::new().unwrap();
+        let (state, path) = applied(&dir, "a", "1");
+        let added = dir.path().join("added.yml");
+        let mut two = port("a", "1", Some(vec![path.to_str().unwrap().into()]));
+        two.targets
+            .push(target(vec![added.to_str().unwrap().into()]));
+
+        let ops = plan(&selection(&["a"], &[]), &[two], &state, REF);
+
+        assert_eq!(
+            ops[0].action,
+            Action::Update {
+                paths: vec![path, added],
+                manual: false
+            }
+        );
+    }
+
+    #[test]
+    fn a_file_dropped_from_the_list_is_not_reverted() {
+        let dir = TempDir::new().unwrap();
+        let (state, _) = applied(&dir, "a", "1");
+        let other = dir.path().join("other.yml");
+        let ports = [port("a", "1", Some(vec![other.to_str().unwrap().into()]))];
+
+        let ops = plan(&selection(&["a"], &[]), &ports, &state, REF);
+
+        assert_eq!(
+            ops[0].action,
+            Action::Update {
+                paths: vec![other],
+                manual: false
+            }
+        );
+    }
+
+    #[test]
+    fn a_dropped_file_plans_nothing_even_when_edited() {
+        let dir = TempDir::new().unwrap();
+        let (mut state, kept) = applied(&dir, "a", "1");
+        let dropped = dir.path().join("dropped.yml");
+        fs::write(&dropped, CONFIG).unwrap();
+        let mut file = state.tools["a"].files[0].clone();
+        file.path = dropped.clone();
+        state.tools.get_mut("a").unwrap().files.push(file);
+        let ports = [port("a", "1", Some(vec![kept.to_str().unwrap().into()]))];
+        let current = Action::Current { paths: vec![kept] };
+        let run = || {
+            plan(&selection(&["a"], &[]), &ports, &state, REF)
+                .remove(0)
+                .action
+        };
+
+        assert_eq!(run(), current);
+        fs::write(&dropped, "a:\n  b: x\n").unwrap();
+        assert_eq!(run(), current);
     }
 }

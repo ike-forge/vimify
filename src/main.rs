@@ -38,8 +38,12 @@ fn main() -> Result<()> {
     ui::set_theme(&reference.palette()?);
     match command {
         Command::Config => config(&reference),
-        Command::Apply { yes: false } => apply(&reference, ports),
-        Command::Apply { yes: true } => apply_saved(&reference, &ports),
+        Command::Apply { yes: false } => {
+            apply(&reference, port::override_paths(ports, &reference.paths)?)
+        }
+        Command::Apply { yes: true } => {
+            apply_saved(&reference, &port::override_paths(ports, &reference.paths)?)
+        }
         Command::Rollback => rollback(&reference),
     }
 }

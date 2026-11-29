@@ -279,6 +279,53 @@ fn port_dirs<'a>(tool: &'a Dir<'a>) -> Vec<&'a Dir<'a>> {
     std::iter::once(tool).chain(tool.dirs()).collect()
 }
 
+/// Points each overridden tool at the user's files: one target per file, all written.
+/// Only single-file ports: with several, a list does not say which file it replaces.
+pub fn override_paths(
+    mut ports: Vec<Port>,
+    overrides: &BTreeMap<String, Vec<String>>,
+) -> Result<Vec<Port>> {
+    for (tool, raw) in overrides {
+        let context = || format!("paths.{tool}");
+        if !ports.iter().any(|p| &p.name == tool) {
+            bail!("{}: unknown tool", context());
+        }
+        if raw.is_empty() {
+            bail!("{}: no path given", context());
+        }
+        let files = raw
+            .iter()
+            .map(|r| {
+                let path = paths::expand(r).with_context(|| format!("cannot expand {r}"))?;
+                // A typo in a directory should not create a config nobody reads.
+                match path.parent() {
+                    Some(dir) if !dir.is_dir() => bail!("{} does not exist", dir.display()),
+                    _ => Ok(path),
+                }
+            })
+            .collect::<Result<Vec<_>>>()
+            .with_context(context)?;
+        for port in ports.iter_mut().filter(|p| &p.name == tool) {
+            let [target] = port.targets.as_slice() else {
+                bail!(
+                    "{}: {tool} writes {} files; only single-file tools take paths",
+                    context(),
+                    port.targets.len()
+                );
+            };
+            let target = target.clone();
+            port.targets = files
+                .iter()
+                .map(|path| Target {
+                    paths: vec![path.display().to_string()],
+                    ..target.clone()
+                })
+                .collect();
+        }
+    }
+    Ok(ports)
+}
+
 /// The port for this tool and version, and whether it is untested there: outside its
 /// range and on another major version. The same major counts as supported, since ports
 /// always lag releases and config formats rarely break within one.
@@ -832,5 +879,41 @@ mod tests {
     fn unknown_schema_is_rejected() {
         let err = parse("x", "schema = 99\nversion = \"1\"\nbinaries = []").unwrap_err();
         assert!(err.to_string().contains("unsupported schema 99"));
+    }
+
+    fn overridden(port: Port, tool: &str, raw: &[&str]) -> Result<Vec<Port>> {
+        let raw = raw.iter().map(|r| r.to_string()).collect();
+        override_paths(vec![port], &BTreeMap::from([(tool.to_owned(), raw)]))
+    }
+
+    #[test]
+    fn overridden_paths_each_get_a_target() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let a = dir.path().join("a.yml");
+        let b = dir.path().join("b.yml");
+        let port = parse("t", &format!("{YAML}[target.keys]\na = \"up\"\n")).unwrap();
+
+        let ports = overridden(port, "t", &[a.to_str().unwrap(), b.to_str().unwrap()]).unwrap();
+
+        let paths: Vec<_> = ports[0].targets.iter().map(|t| t.candidates()).collect();
+        assert_eq!(paths, [vec![a], vec![b]]);
+        assert_eq!(ports[0].targets[1].keys["a"], "up");
+    }
+
+    #[test]
+    fn overridden_paths_are_checked() {
+        let port = || parse("t", &format!("{YAML}[target.keys]\na = \"up\"\n")).unwrap();
+        let err =
+            |tool: &str, raw: &[&str]| format!("{:#}", overridden(port(), tool, raw).unwrap_err());
+
+        assert!(err("nope", &["/tmp/c"]).contains("unknown tool"));
+        assert!(err("t", &[]).contains("no path given"));
+        assert!(err("t", &["$VIMIFY_TEST_UNSET/c"]).contains("cannot expand"));
+        assert!(err("t", &["/vimify-test-missing/c"]).contains("does not exist"));
+
+        let mut two = port();
+        two.targets.push(two.targets[0].clone());
+        let err = format!("{:#}", overridden(two, "t", &["/tmp/c"]).unwrap_err());
+        assert!(err.contains("only single-file tools"));
     }
 }
