@@ -1,24 +1,12 @@
 schema = 1
-version = "0.2.0"
+version = "0.3.0"
 binaries = ["alacritty"]
 # The config moved from YAML to TOML in 0.13.
 versions = ">=0.13"
 
 notes = "Theme only: a vi mode binding needs its key, modifiers and mode written together, which vimify cannot do yet. Vi mode's own keys already are h, j, k, l, y, g, G, ctrl+u, ctrl+d and /. The theme is its own file, imported after the user's imports, so colours set in alacritty.toml still win."
 
-[[target]]
-format = "toml"
-strategy = "edit"
-paths = [
-  "$XDG_CONFIG_HOME/alacritty/alacritty.toml",
-  "$XDG_CONFIG_HOME/alacritty.toml",
-  "~/.alacritty.toml",
-]
-
-# A home path, not XDG: the import must name the same file from any config location.
-[target.theme]
-"general.import[=~/.config/alacritty/vimify.toml]" = "~/.config/alacritty/vimify.toml"
-
+# First: writing the import reloads Alacritty, which skips an import that is not there yet.
 [[target]]
 format = "toml"
 strategy = "file"
@@ -73,3 +61,16 @@ catppuccin-latte = "themes/catppuccin-latte.toml"
 catppuccin-frappe = "themes/catppuccin-frappe.toml"
 catppuccin-macchiato = "themes/catppuccin-macchiato.toml"
 catppuccin-mocha = "themes/catppuccin-mocha.toml"
+
+[[target]]
+format = "toml"
+strategy = "edit"
+paths = [
+  "$XDG_CONFIG_HOME/alacritty/alacritty.toml",
+  "$XDG_CONFIG_HOME/alacritty.toml",
+  "~/.alacritty.toml",
+]
+
+# A home path, not XDG: the import must name the same file from any config location.
+[target.theme]
+"general.import[=~/.config/alacritty/vimify.toml]" = "~/.config/alacritty/vimify.toml"
