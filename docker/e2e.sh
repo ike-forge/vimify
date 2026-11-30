@@ -63,7 +63,8 @@ reset() {
   rm -rf ~/.config/lazygit ~/.config/lazydocker ~/.config/lfk ~/.config/lazysql \
     ~/.config/bat ~/.config/btop ~/.config/k9s ~/.config/yazi ~/.stu ~/.config/lesskey ~/.config/gitui \
     ~/.config/vimify ~/.local/state/vimify ~/.cache/vimify \
-    ~/.config/kitty ~/.config/alacritty ~/.config/lazydb ~/.config/wingmux
+    ~/.config/kitty ~/.config/alacritty ~/.config/lazydb ~/.config/wingmux \
+    ~/.config/nvim ~/.local/share/nvim ~/.cache/nvim
   mkdir -p ~/.config/lazysql
   cp /tmp/lazysql.seed "$LAZYSQL"
 }
@@ -815,6 +816,51 @@ test_wingmux_takes_the_palette_theme_and_drops_it() {
   confirm
   on_screen 'current .*wingmux'
   close
+}
+
+# Starts nvim on a Rust file under the given theme, after applying it.
+nvim_with_theme() {
+  mkdir -p ~/.config/vimify
+  printf 'theme = "%s"\n' "$1" >"$REFERENCE"
+  apply
+  close
+  printf 'fn main() {}\n' >/tmp/demo.rs
+  tmux -u new-session -d -s app -x 150 -y 40 "$TRUECOLOR nvim /tmp/demo.rs; sleep 60"
+  wait_for 'fn' || return
+  sleep 1
+}
+
+test_nvim_loads_the_catppuccin_plugin_over_the_users_colorscheme() {
+  reset
+  mkdir -p ~/.config/nvim ~/.local/share/nvim/site/pack/e2e/start
+  cp -R /opt/catppuccin-nvim ~/.local/share/nvim/site/pack/e2e/start/catppuccin
+  printf 'vim.cmd.colorscheme("habamax")\n' >~/.config/nvim/init.lua
+  cp ~/.config/nvim/init.lua /tmp/original
+  nvim_with_theme catppuccin-frappe || return
+  screen -e | grep -aq "$BASE_BG" || fail 'frappe background not on screen'
+  tmux -u send-keys -t app ':echo g:colors_name' Enter
+  wait_for '^catppuccin' || return
+  nvim_with_theme catppuccin-latte || return
+  # #eff1f5.
+  screen -e | grep -aq '48;2;239;241;245' || fail 'latte background not on screen'
+  close
+  is_original ~/.config/nvim/init.lua
+  revert
+  is_original ~/.config/nvim/init.lua
+  absent ~/.config/nvim/after/plugin/vimify-load.lua
+  absent ~/.config/nvim/colors/vimify.lua
+  absent ~/.config/nvim/colors/vimify-palette.vim
+}
+
+test_nvim_takes_the_palette_without_the_plugin() {
+  reset
+  nvim_with_theme catppuccin-frappe || return
+  screen -e | grep -aq "$BASE_BG" || fail 'frappe background not on screen'
+  nvim_with_theme solarized-light || return
+  # #fdf6e3.
+  screen -e | grep -aq '48;2;253;246;227' || fail 'palette background not on screen'
+  tmux -u send-keys -t app ':echo &background g:colors_name' Enter
+  wait_for '^light vimify' || return
 }
 
 tests=$(declare -F | awk '{print $3}' | grep '^test_')

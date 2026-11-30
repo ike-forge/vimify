@@ -4,7 +4,7 @@ Updated with every port change. In the app, `i` on a tool shows the same.
 
 Ordered from most to least covered.
 
-✅ mapped · 🟡 partly, see limitations · ➖ fixed by the tool, not rebindable · ❌ not mapped ·
+✅ mapped · 🟡 partly, see limitations · ➖ fixed by the tool or left alone · ❌ not mapped ·
 blank: the tool has no such action
 
 | Tool       | Versions | left | down |  up  | right | yank | delete | quit | Theme |
@@ -25,6 +25,7 @@ blank: the tool has no such action
 | k9s        | ≥ 0.40   |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ✅  |  ✅   |
 | lazydb     | ≥ 0.1    |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ➖  |  ✅   |
 | wingmux    | all      |  ➖  |  ➖  |  ➖  |  ➖   |      |   ➖   |  ➖  |  ✅   |
+| nvim       | ≥ 0.8    |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ➖  |  ✅   |
 
 | Tool       | top | bottom | page_up | page_down | search | help |
 | ---------- | :-: | :----: | :-----: | :-------: | :----: | :--: |
@@ -44,6 +45,7 @@ blank: the tool has no such action
 | k9s        | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | lazydb     | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | wingmux    | ➖  |   ➖   |   ➖    |    ➖     |        |  ➖  |
+| nvim       | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 
 Outside its range a tool still gets the nearest port, shown as `untested` on another
 major version ([architecture.md](architecture.md#sources-and-versioning)).
@@ -106,6 +108,11 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
   wingmux's own and does not take the accent; other themes are written as a `vimify`
   theme file. A pick with ctrl-t overwrites vimify's and shows as a manual edit.
   wingmux has no `--version`, so it always shows as `untested`.
+- **nvim**: theme only; keys are left alone. Catppuccin loads the `catppuccin/nvim`
+  plugin where installed, with its own options and without the accent; otherwise the
+  palette. No existing file is edited: the theme loads after the config and wins over
+  its colorscheme. Open sessions need `:colorscheme vimify` or a restart. Other
+  `NVIM_APPNAME` configs are not covered.
 
 ## Files written
 
@@ -125,6 +132,7 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 | kitty      | `kitty/kitty.conf` (marked block)                             |
 | lazydb     | `lazydb/config.toml`                                          |
 | wingmux    | `wingmux/config.toml`, `wingmux/themes/vimify.toml` (non-Catppuccin themes) |
+| nvim       | `nvim/after/plugin/vimify-load.lua`, `nvim/colors/vimify.lua`, `nvim/colors/vimify-palette.vim` |
 | alacritty  | `alacritty/alacritty.toml`, or `alacritty.toml`, `~/.alacritty.toml` if it exists; `~/.config/alacritty/vimify.toml` |
 | alacritty-windows | `%APPDATA%\alacritty\alacritty.toml`; `%USERPROFILE%\.config\alacritty\vimify.toml` |
 

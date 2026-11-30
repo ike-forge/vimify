@@ -1,0 +1,141 @@
+schema = 1
+version = "0.1.0"
+binaries = ["nvim"]
+versions = ">=0.8"
+
+notes = "Theme only: nvim's keys are left alone. Catppuccin themes load the catppuccin/nvim plugin, with its own options and without the accent; other themes, and nvim without the plugin, get the palette. No existing file is edited: the theme loads after the config and wins over its colorscheme. Open sessions take a new theme on `:colorscheme vimify` or restart. Other NVIM_APPNAME configs are not covered."
+
+# Plugin managers have run by after/plugin.
+[[target]]
+format = "lines"
+strategy = "file"
+paths = ["$XDG_CONFIG_HOME/nvim/after/plugin/vimify-load.lua"]
+template = '''
+vim.cmd.colorscheme("vimify")
+'''
+
+[[target]]
+format = "lines"
+strategy = "file"
+paths = ["$XDG_CONFIG_HOME/nvim/colors/vimify.lua"]
+template = '''
+vim.cmd.runtime("colors/vimify-palette.vim")
+'''
+
+[target.upstream]
+catppuccin-latte = "themes/latte.lua"
+catppuccin-frappe = "themes/frappe.lua"
+catppuccin-macchiato = "themes/macchiato.lua"
+catppuccin-mocha = "themes/mocha.lua"
+
+# Vimscript: Lua's braces would read as roles.
+[[target]]
+format = "lines"
+strategy = "file"
+paths = ["$XDG_CONFIG_HOME/nvim/colors/vimify-palette.vim"]
+template = '''
+" With a colorscheme active, setting 'background' reloads it.
+unlet! g:colors_name
+let s:base = '{base}'
+let s:luma = 299 * str2nr(s:base[1:2], 16) + 587 * str2nr(s:base[3:4], 16) + 114 * str2nr(s:base[5:6], 16)
+let &background = s:luma > 127500 ? 'light' : 'dark'
+set termguicolors
+hi clear
+let g:colors_name = 'vimify'
+
+hi Normal guifg={text} guibg={base} gui=NONE
+hi NormalFloat guifg={text} guibg={surface} gui=NONE
+hi FloatBorder guifg={accent} guibg={surface} gui=NONE
+hi FloatTitle guifg={accent} guibg={surface} gui=bold
+hi Pmenu guifg={text} guibg={surface} gui=NONE
+hi PmenuSel guifg={text} guibg={selection} gui=bold
+hi PmenuSbar guifg=NONE guibg={surface} gui=NONE
+hi PmenuThumb guifg=NONE guibg={border} gui=NONE
+hi Cursor guifg={base} guibg={text} gui=NONE
+hi CursorLine guifg=NONE guibg={surface} gui=NONE
+hi CursorColumn guifg=NONE guibg={surface} gui=NONE
+hi ColorColumn guifg=NONE guibg={surface} gui=NONE
+hi LineNr guifg={muted} guibg=NONE gui=NONE
+hi CursorLineNr guifg={accent} guibg=NONE gui=bold
+hi SignColumn guifg={muted} guibg=NONE gui=NONE
+hi FoldColumn guifg={muted} guibg=NONE gui=NONE
+hi Folded guifg={muted} guibg={surface} gui=NONE
+hi Visual guifg=NONE guibg={selection} gui=NONE
+hi Search guifg={base} guibg={warning} gui=NONE
+hi CurSearch guifg={base} guibg={accent} gui=NONE
+hi IncSearch guifg={base} guibg={accent} gui=NONE
+hi MatchParen guifg={accent} guibg={selection} gui=bold
+hi StatusLine guifg={text} guibg={surface} gui=NONE
+hi StatusLineNC guifg={muted} guibg={surface} gui=NONE
+hi TabLine guifg={muted} guibg={surface} gui=NONE
+hi TabLineSel guifg={text} guibg={selection} gui=bold
+hi TabLineFill guifg=NONE guibg={surface} gui=NONE
+hi WinSeparator guifg={border} guibg=NONE gui=NONE
+hi WinBar guifg={text} guibg=NONE gui=bold
+hi WinBarNC guifg={muted} guibg=NONE gui=NONE
+hi NonText guifg={border} guibg=NONE gui=NONE
+hi Whitespace guifg={border} guibg=NONE gui=NONE
+hi EndOfBuffer guifg={border} guibg=NONE gui=NONE
+hi SpecialKey guifg={muted} guibg=NONE gui=NONE
+hi Conceal guifg={muted} guibg=NONE gui=NONE
+hi Directory guifg={accent} guibg=NONE gui=NONE
+hi Title guifg={accent} guibg=NONE gui=bold
+hi QuickFixLine guifg=NONE guibg={selection} gui=NONE
+hi ErrorMsg guifg={error} guibg=NONE gui=NONE
+hi WarningMsg guifg={warning} guibg=NONE gui=NONE
+hi ModeMsg guifg={text} guibg=NONE gui=bold
+hi MoreMsg guifg={info} guibg=NONE gui=NONE
+hi Question guifg={info} guibg=NONE gui=NONE
+hi Comment guifg={muted} guibg=NONE gui=italic
+hi Constant guifg={warning} guibg=NONE gui=NONE
+hi String guifg={success} guibg=NONE gui=NONE
+hi Identifier guifg={text} guibg=NONE gui=NONE
+hi Function guifg={accent} guibg=NONE gui=NONE
+hi Statement guifg={special} guibg=NONE gui=NONE
+hi Operator guifg={info} guibg=NONE gui=NONE
+hi PreProc guifg={special} guibg=NONE gui=NONE
+hi Type guifg={warning} guibg=NONE gui=NONE
+hi Special guifg={info} guibg=NONE gui=NONE
+hi Delimiter guifg={text} guibg=NONE gui=NONE
+hi Underlined guifg={accent} guibg=NONE gui=underline
+hi Error guifg={error} guibg=NONE gui=NONE
+hi Todo guifg={base} guibg={warning} gui=bold
+hi Added guifg={success} guibg=NONE gui=NONE
+hi Changed guifg={warning} guibg=NONE gui=NONE
+hi Removed guifg={error} guibg=NONE gui=NONE
+hi DiffAdd guifg={success} guibg={surface} gui=NONE
+hi DiffChange guifg=NONE guibg={surface} gui=NONE
+hi DiffDelete guifg={error} guibg={surface} gui=NONE
+hi DiffText guifg={warning} guibg={selection} gui=NONE
+hi DiagnosticError guifg={error} guibg=NONE gui=NONE
+hi DiagnosticWarn guifg={warning} guibg=NONE gui=NONE
+hi DiagnosticInfo guifg={info} guibg=NONE gui=NONE
+hi DiagnosticHint guifg={accent} guibg=NONE gui=NONE
+hi DiagnosticOk guifg={success} guibg=NONE gui=NONE
+hi DiagnosticUnderlineError guisp={error} gui=undercurl
+hi DiagnosticUnderlineWarn guisp={warning} gui=undercurl
+hi DiagnosticUnderlineInfo guisp={info} gui=undercurl
+hi DiagnosticUnderlineHint guisp={accent} gui=undercurl
+hi DiagnosticUnderlineOk guisp={success} gui=undercurl
+hi SpellBad guifg=NONE guibg=NONE guisp={error} gui=undercurl
+hi SpellCap guifg=NONE guibg=NONE guisp={warning} gui=undercurl
+hi SpellLocal guifg=NONE guibg=NONE guisp={info} gui=undercurl
+hi SpellRare guifg=NONE guibg=NONE guisp={special} gui=undercurl
+hi! link @variable Identifier
+let g:terminal_color_0 = '{border}'
+let g:terminal_color_1 = '{error}'
+let g:terminal_color_2 = '{success}'
+let g:terminal_color_3 = '{warning}'
+let g:terminal_color_4 = '{accent}'
+let g:terminal_color_5 = '{special}'
+let g:terminal_color_6 = '{info}'
+let g:terminal_color_7 = '{text}'
+let g:terminal_color_8 = '{muted}'
+let g:terminal_color_9 = '{error}'
+let g:terminal_color_10 = '{success}'
+let g:terminal_color_11 = '{warning}'
+let g:terminal_color_12 = '{accent}'
+let g:terminal_color_13 = '{special}'
+let g:terminal_color_14 = '{info}'
+let g:terminal_color_15 = '{text}'
+'''

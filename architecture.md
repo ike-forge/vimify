@@ -178,6 +178,8 @@ Upstream themes are committed under `ports/<tool>/themes/` by
 `scripts/sync-themes.sh`, from pinned commits, with their licence and a `SOURCE`
 file. A refresh is a reviewed diff and a port version bump, which re-applies them.
 The build never fetches them.
+nvim's are the exception: hand-written loaders for the Catppuccin plugin, which the user
+installs, falling back to the palette without it.
 
 A tool that imports a theme file gets a list entry: `"general.import[=~/.config/alacritty/vimify.toml]"`
 adds that string to the list after the user's entries, and revert takes it back out.

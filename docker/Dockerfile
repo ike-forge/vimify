@@ -18,7 +18,7 @@ ARG TARGETARCH
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       alacritty bat btop ca-certificates curl git kitty less python3 sqlite3 tmux unzip xz-utils \
+       alacritty bat btop ca-certificates curl git kitty less neovim python3 sqlite3 tmux unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
 # Debian ships bat as batcat.
 RUN ln -s /usr/bin/batcat /usr/local/bin/bat
@@ -45,6 +45,11 @@ RUN set -eu; \
       rm -rf x "$file"; \
     done < tools.lock; \
     rm tools.lock
+
+# catppuccin/nvim, outside nvim's packpath: e2e installs it per test.
+RUN git init -q /opt/catppuccin-nvim \
+    && git -C /opt/catppuccin-nvim fetch -q --depth 1 https://github.com/catppuccin/nvim.git 79e2049a0fdf7ec840f8463fe1d962c94493196b \
+    && git -C /opt/catppuccin-nvim checkout -q FETCH_HEAD
 
 COPY --from=build /vimify /usr/local/bin/vimify
 
