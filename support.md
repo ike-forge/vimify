@@ -111,7 +111,8 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 - **nvim**: theme only; keys are left alone. Catppuccin loads the `catppuccin/nvim`
   plugin where installed, with its own options and without the accent; otherwise the
   palette. No existing file is edited: the theme loads after the config and wins over
-  its colorscheme. Open sessions need `:colorscheme vimify` or a restart. Other
+  its colorscheme. A LazyVim spec selects it from the start too, so LazyVim's default
+  does not flash; without LazyVim it does nothing. Open sessions need `:colorscheme vimify` or a restart. Other
   `NVIM_APPNAME` configs are not covered.
 
 ## Files written
@@ -132,7 +133,7 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 | kitty      | `kitty/kitty.conf` (marked block)                             |
 | lazydb     | `lazydb/config.toml`                                          |
 | wingmux    | `wingmux/config.toml`, `wingmux/themes/vimify.toml` (non-Catppuccin themes) |
-| nvim       | `nvim/after/plugin/vimify-load.lua`, `nvim/colors/vimify.lua`, `nvim/colors/vimify-palette.vim` |
+| nvim       | `nvim/after/plugin/vimify-load.lua`, `nvim/colors/vimify.lua`, `nvim/colors/vimify-palette.vim`, `nvim/lua/plugins/vimify-lazyvim.lua` |
 | alacritty  | `alacritty/alacritty.toml`, or `alacritty.toml`, `~/.alacritty.toml` if it exists; `~/.config/alacritty/vimify.toml` |
 | alacritty-windows | `%APPDATA%\alacritty\alacritty.toml`; `%USERPROFILE%\.config\alacritty\vimify.toml` |
 

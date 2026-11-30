@@ -850,6 +850,7 @@ test_nvim_loads_the_catppuccin_plugin_over_the_users_colorscheme() {
   absent ~/.config/nvim/after/plugin/vimify-load.lua
   absent ~/.config/nvim/colors/vimify.lua
   absent ~/.config/nvim/colors/vimify-palette.vim
+  absent ~/.config/nvim/lua/plugins/vimify-lazyvim.lua
 }
 
 test_nvim_takes_the_palette_without_the_plugin() {

@@ -1,9 +1,9 @@
 schema = 1
-version = "0.1.0"
+version = "0.2.0"
 binaries = ["nvim"]
 versions = ">=0.8"
 
-notes = "Theme only: nvim's keys are left alone. Catppuccin themes load the catppuccin/nvim plugin, with its own options and without the accent; other themes, and nvim without the plugin, get the palette. No existing file is edited: the theme loads after the config and wins over its colorscheme. Open sessions take a new theme on `:colorscheme vimify` or restart. Other NVIM_APPNAME configs are not covered."
+notes = "Theme only: nvim's keys are left alone. Catppuccin themes load the catppuccin/nvim plugin, with its own options and without the accent; other themes, and nvim without the plugin, get the palette. No existing file is edited: the theme loads after the config and wins over its colorscheme. Under LazyVim, a plugin spec also selects it from the start. Open sessions take a new theme on `:colorscheme vimify` or restart. Other NVIM_APPNAME configs are not covered."
 
 # Plugin managers have run by after/plugin.
 [[target]]
@@ -138,4 +138,20 @@ let g:terminal_color_12 = '{accent}'
 let g:terminal_color_13 = '{special}'
 let g:terminal_color_14 = '{info}'
 let g:terminal_color_15 = '{text}'
+'''
+
+# LazyVim loads its own colorscheme before after/plugin, which flashes. `optional` keeps
+# the spec inert without LazyVim. No table literals: braces would read as roles.
+[[target]]
+format = "lines"
+strategy = "file"
+paths = ["$XDG_CONFIG_HOME/nvim/lua/plugins/vimify-lazyvim.lua"]
+template = '''
+local spec = vim.empty_dict()
+spec[1] = "LazyVim/LazyVim"
+spec.optional = true
+spec.opts = function(_, opts)
+  opts.colorscheme = "vimify"
+end
+return spec
 '''
