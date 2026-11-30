@@ -1,42 +1,65 @@
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
-use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::Stylize;
+use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::ListItem;
 
-use super::cursor_list;
 use super::picker::{Picked, Picker};
 use super::theme::Themed;
 use crate::actions;
 use crate::palette::{self, Palette};
 use crate::reference::Reference;
 
-/// Edits are kept here until `Save changes`.
-pub struct ConfigScreen {
-    original: Reference,
-    reference: Reference,
-    /// Rows are the buttons, then the theme, then one row per action.
-    cursor: usize,
-    input: Option<String>,
-    theme: Option<Picker>,
-    error: Option<String>,
+/// The theme, then one row per action.
+pub const ROWS: usize = actions::DEFAULTS.len() + 1;
+
+const LABEL_WIDTH: usize = 10;
+
+struct Input {
+    row: usize,
+    text: String,
+    error: Option<&'static str>,
 }
 
-impl ConfigScreen {
+/// The config rows of the main screen. Edits are unsaved until the confirm screen.
+pub struct ConfigSection {
+    original: Reference,
+    reference: Reference,
+    input: Option<Input>,
+    theme: Option<Picker>,
+}
+
+impl ConfigSection {
     pub fn new(reference: Reference) -> Self {
         Self {
             original: reference.clone(),
             reference,
-            cursor: 0,
             input: None,
             theme: None,
-            error: None,
         }
     }
 
-    pub fn reference(&self) -> &Reference {
-        &self.reference
+    /// The reference to save. An accent the picked theme lacks is dropped here, not on
+    /// pick, so it survives switching back.
+    pub fn reference(&self) -> Reference {
+        let mut reference = self.reference.clone();
+        if reference.palette().is_err() {
+            reference.accent = None;
+        }
+        reference
+    }
+
+    /// What saving would change, as `theme`, `accent` and action names.
+    pub fn changes(&self) -> Vec<String> {
+        let reference = self.reference();
+        let mut changes: Vec<String> = (0..ROWS)
+            .filter(|&row| value(&reference, row) != value(&self.original, row))
+            .map(|row| name(row).to_owned())
+            .collect();
+        if reference.accent != self.original.accent {
+            changes.push("accent (removed, not in this theme)".to_owned());
+        }
+        changes
     }
 
     /// A text input or the theme picker takes every key, `q` and Esc included.
@@ -53,8 +76,27 @@ impl ConfigScreen {
         Some(palette.clone().with_accent(accent).unwrap_or(palette))
     }
 
-    /// Returns true on save.
-    pub fn handle(&mut self, key: KeyCode) -> bool {
+    pub fn reset(&mut self) {
+        let defaults = Reference::default();
+        self.reference.theme = defaults.theme;
+        self.reference.keys = defaults.keys;
+    }
+
+    pub fn edit(&mut self, row: usize) {
+        if row == 0 {
+            let themes = palette::names().into_iter().map(str::to_owned).collect();
+            self.theme = Some(Picker::new("theme", themes, &self.reference.theme));
+        } else {
+            self.input = Some(Input {
+                row,
+                text: value(&self.reference, row).to_owned(),
+                error: None,
+            });
+        }
+    }
+
+    /// Keys while `editing`.
+    pub fn handle(&mut self, key: KeyCode) {
         if let Some(picker) = &mut self.theme {
             match picker.handle(key) {
                 Some(Picked::Choice(theme)) => {
@@ -64,160 +106,76 @@ impl ConfigScreen {
                 Some(Picked::Cancel) => self.theme = None,
                 None => {}
             }
-            return false;
+            return;
         }
-        if let Some(input) = &mut self.input {
-            match key {
-                KeyCode::Char(c) => input.push(c),
-                KeyCode::Backspace => {
-                    input.pop();
-                }
-                KeyCode::Enter => self.commit(),
-                KeyCode::Esc => {
-                    self.input = None;
-                    self.error = None;
-                }
-                _ => {}
-            }
-            return false;
-        }
-        let last = FIRST_FIELD + actions::DEFAULTS.len();
-        let on_buttons = self.cursor < FIRST_FIELD;
-        match key {
-            KeyCode::Char('j') | KeyCode::Down if on_buttons => self.cursor = FIRST_FIELD,
-            KeyCode::Char('j') | KeyCode::Down => self.cursor = (self.cursor + 1).min(last),
-            KeyCode::Char('k') | KeyCode::Up if self.cursor == FIRST_FIELD => self.cursor = SAVE,
-            KeyCode::Char('k') | KeyCode::Up if !on_buttons => self.cursor -= 1,
-            KeyCode::Char('h') | KeyCode::Left if on_buttons => self.cursor = SAVE,
-            KeyCode::Char('l') | KeyCode::Right if on_buttons => self.cursor = RESET,
-            KeyCode::Tab if on_buttons => self.cursor = 1 - self.cursor,
-            KeyCode::Char('g') | KeyCode::Home => self.cursor = 0,
-            KeyCode::Char('G') | KeyCode::End => self.cursor = last,
-            KeyCode::Enter if self.cursor == SAVE => return true,
-            KeyCode::Enter if self.cursor == RESET => {
-                let defaults = Reference::default();
-                self.reference.theme = defaults.theme;
-                self.reference.keys = defaults.keys;
-                self.error = None;
-            }
-            KeyCode::Enter if self.cursor == FIRST_FIELD => {
-                let themes = palette::names().into_iter().map(str::to_owned).collect();
-                self.theme = Some(Picker::new("theme", themes, &self.reference.theme));
-                self.error = None;
-            }
-            KeyCode::Enter => {
-                self.input = Some(value(&self.reference, self.cursor - FIRST_FIELD).to_owned());
-                self.error = None;
-            }
-            _ => {}
-        }
-        false
-    }
-
-    /// An invalid value keeps the input open with the error below it.
-    fn commit(&mut self) {
-        let Some(input) = self.input.take() else {
+        let Some(input) = &mut self.input else {
             return;
         };
-        let text = input.trim().to_owned();
-        if actions::is_key(&text) {
-            self.error = None;
-            let action = actions::DEFAULTS[self.cursor - FIRST_FIELD - 1].0;
-            self.reference.keys.insert(action.to_owned(), text);
-        } else {
-            self.error = Some("One character, or <C-u> style.".to_owned());
-            self.input = Some(input);
+        match key {
+            KeyCode::Char(c) => input.text.push(c),
+            KeyCode::Backspace => {
+                input.text.pop();
+            }
+            KeyCode::Enter => self.commit(),
+            KeyCode::Esc => self.input = None,
+            _ => {}
         }
     }
 
-    pub fn render(&self, frame: &mut Frame) {
-        let fields = actions::DEFAULTS.len() + 1;
-        let [title, buttons, list, error, footer] = Layout::vertical([
-            Constraint::Length(2),
-            Constraint::Length(2),
-            Constraint::Length(fields as u16),
-            Constraint::Fill(1),
-            Constraint::Length(1),
-        ])
-        .margin(1)
-        .areas(frame.area());
-
-        let fields = (0..fields).map(|i| {
-            let label = format!("{:10}", name(i)).muted();
-            let shown = match &self.input {
-                Some(input) if i + FIRST_FIELD == self.cursor => {
-                    return ListItem::new(Line::from(vec![
-                        label,
-                        input.clone().into(),
-                        " ".button(),
-                    ]));
-                }
-                _ => value(&self.reference, i),
-            };
-            let value = if shown == value(&self.original, i) {
-                Span::from(shown.to_owned())
-            } else {
-                Span::from(format!("{shown} *")).warning()
-            };
-            ListItem::new(Line::from(vec![label, value]))
-        });
-        let button = |row: usize, label: &'static str| {
-            let marker = if self.cursor == row { "› " } else { "  " };
-            let label = format!(" {label} ").button();
-            let label = if self.cursor == row {
-                label.bold()
-            } else {
-                label
-            };
-            [Span::from(marker).bold(), label]
+    /// An invalid value keeps the input open with the error beside it.
+    fn commit(&mut self) {
+        let Some(input) = &mut self.input else {
+            return;
         };
-        let button_row = [
-            button(SAVE, "Save changes").to_vec(),
-            vec!["  ".into()],
-            button(RESET, "Reset to defaults").to_vec(),
-        ]
-        .concat();
-        let mut state = ListState::default().with_selected(self.cursor.checked_sub(FIRST_FIELD));
-
-        frame.render_widget(Line::from(vec!["vimify".bold(), " config".into()]), title);
-        frame.render_widget(Line::from(button_row), buttons);
-        frame.render_stateful_widget(cursor_list(fields.collect()), list, &mut state);
-        if let Some(e) = &self.error {
-            frame.render_widget(
-                Paragraph::new(e.as_str()).error().wrap(Wrap { trim: true }),
-                error,
-            );
-        }
-        let hint = if self.editing() {
-            "enter accept  esc cancel"
+        let text = input.text.trim();
+        if actions::is_key(text) {
+            let action = name(input.row).to_owned();
+            self.reference.keys.insert(action, text.to_owned());
+            self.input = None;
         } else {
-            "enter edit  q quit without saving"
+            input.error = Some("One character, or <C-u> style.");
+        }
+    }
+
+    pub fn items(&self) -> Vec<ListItem<'static>> {
+        (0..ROWS).map(|row| ListItem::new(self.line(row))).collect()
+    }
+
+    fn line(&self, row: usize) -> Line<'static> {
+        let label = format!("{:LABEL_WIDTH$}", name(row)).muted();
+        if let Some(input) = self.input.as_ref().filter(|i| i.row == row) {
+            let mut spans = vec![label, input.text.clone().into(), " ".button()];
+            spans.extend(input.error.map(|e| format!("  {e}").error()));
+            return Line::from(spans);
+        }
+        let shown = value(&self.reference, row);
+        let value = if shown == value(&self.original, row) {
+            Span::from(shown.to_owned())
+        } else {
+            format!("{shown} *").warning()
         };
-        frame.render_widget(Line::from(hint).muted(), footer);
+        Line::from(vec![label, value])
+    }
+
+    /// The theme picker, over the theme's value. `row` is the theme's line.
+    pub fn render_modal(&self, frame: &mut Frame, row: Rect) {
         if let Some(picker) = &self.theme {
-            // Over the theme's value: past the cursor symbol and the 10-wide label.
-            let anchor = Rect::new(list.x + 12, list.y, 0, 0);
-            picker.render(frame, anchor);
+            // Past the cursor symbol and the label.
+            let x = row.x + 2 + LABEL_WIDTH as u16;
+            picker.render(frame, Rect { x, ..row });
         }
     }
 }
 
-/// `SAVE` and `RESET` share the top row.
-const SAVE: usize = 0;
-/// Unsaved like any edit, so `q` still backs out of it.
-const RESET: usize = 1;
-const FIRST_FIELD: usize = 2;
-
-/// `field` 0 is the theme, then one per action.
-fn name(field: usize) -> &'static str {
-    match field {
+fn name(row: usize) -> &'static str {
+    match row {
         0 => "theme",
         i => actions::DEFAULTS[i - 1].0,
     }
 }
 
-fn value(reference: &Reference, field: usize) -> &str {
-    match field {
+fn value(reference: &Reference, row: usize) -> &str {
+    match row {
         0 => &reference.theme,
         i => reference
             .keys
@@ -229,147 +187,117 @@ fn value(reference: &Reference, field: usize) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::tests::draw;
 
-    fn press(screen: &mut ConfigScreen, keys: &str) {
+    fn section() -> ConfigSection {
+        ConfigSection::new(Reference::default())
+    }
+
+    fn press(s: &mut ConfigSection, keys: &str) {
         for c in keys.chars() {
-            screen.handle(KeyCode::Char(c));
+            s.handle(KeyCode::Char(c));
         }
     }
 
-    fn type_value(screen: &mut ConfigScreen, value: &str) {
-        screen.handle(KeyCode::Enter);
+    fn pick_theme(s: &mut ConfigSection, query: &str) {
+        s.edit(0);
+        press(s, &format!("/{query}"));
+        s.handle(KeyCode::Enter);
+    }
+
+    fn type_value(s: &mut ConfigSection, row: usize, value: &str) {
+        s.edit(row);
         for _ in 0..30 {
-            screen.handle(KeyCode::Backspace);
+            s.handle(KeyCode::Backspace);
         }
-        press(screen, value);
-        screen.handle(KeyCode::Enter);
-    }
-
-    #[test]
-    fn enter_saves_on_the_button_and_edits_elsewhere() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        assert!(screen.handle(KeyCode::Enter));
-        press(&mut screen, "j");
-        assert!(!screen.handle(KeyCode::Enter));
-        assert!(screen.editing());
+        press(s, value);
+        s.handle(KeyCode::Enter);
     }
 
     #[test]
     fn edits_a_key() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "jjj");
-        type_value(&mut screen, "<C-n>");
-        assert!(!screen.editing());
-        assert_eq!(screen.reference().keys["down"], "<C-n>");
+        let mut s = section();
+        type_value(&mut s, 2, "<C-n>");
+        assert!(!s.editing());
+        assert_eq!(s.reference().keys["down"], "<C-n>");
+        assert_eq!(s.changes(), ["down"]);
     }
 
     #[test]
     fn picks_the_theme_by_search() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "j");
-        screen.handle(KeyCode::Enter);
-        assert!(screen.editing());
-        press(&mut screen, "/sol");
-        screen.handle(KeyCode::Enter);
-        assert!(!screen.editing());
-        assert_eq!(screen.reference().theme, "solarized-dark");
-        assert!(draw(80, 20, |f| screen.render(f)).contains("solarized-dark *"));
+        let mut s = section();
+        pick_theme(&mut s, "sol");
+        assert!(!s.editing());
+        assert_eq!(s.reference().theme, "solarized-dark");
+        assert!(s.line(0).to_string().contains("solarized-dark *"));
     }
 
     #[test]
     fn the_palette_previews_the_highlighted_theme() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "j");
-        screen.handle(KeyCode::Enter);
-        press(&mut screen, "/sol");
-        let preview = screen.palette().unwrap();
+        let mut s = section();
+        s.edit(0);
+        press(&mut s, "/sol");
+        let preview = s.palette().unwrap();
         assert_eq!(
             preview.role("base"),
             palette::load("solarized-dark").unwrap().role("base")
         );
-        assert_eq!(screen.reference().theme, Reference::default().theme);
-    }
-
-    #[test]
-    fn theme_picker_lists_every_theme() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "j");
-        screen.handle(KeyCode::Enter);
-        let shown = draw(80, 24, |f| screen.render(f));
-        for name in palette::names() {
-            assert!(shown.contains(name), "{name} missing from\n{shown}");
-        }
+        assert_eq!(s.reference().theme, Reference::default().theme);
     }
 
     #[test]
     fn q_closes_the_theme_picker_unchanged() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "j");
-        screen.handle(KeyCode::Enter);
-        press(&mut screen, "jq");
-        assert!(!screen.editing());
-        assert_eq!(screen.reference().theme, Reference::default().theme);
+        let mut s = section();
+        s.edit(0);
+        press(&mut s, "jq");
+        assert!(!s.editing());
+        assert!(s.changes().is_empty());
     }
 
     #[test]
     fn invalid_key_keeps_the_input_open() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "jj");
-        type_value(&mut screen, "ab");
-        assert!(screen.editing());
-        assert!(screen.error.is_some());
-        assert_eq!(screen.reference().keys["left"], "h");
+        let mut s = section();
+        type_value(&mut s, 1, "ab");
+        assert!(s.editing());
+        assert!(s.line(1).to_string().contains("One character"));
+        assert_eq!(s.reference().keys["left"], "h");
     }
 
     #[test]
     fn esc_discards_the_input() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "jjj");
-        screen.handle(KeyCode::Enter);
-        press(&mut screen, "q");
-        screen.handle(KeyCode::Esc);
-        assert!(!screen.editing());
-        assert_eq!(screen.reference().keys["down"], "j");
+        let mut s = section();
+        s.edit(2);
+        press(&mut s, "q");
+        s.handle(KeyCode::Esc);
+        assert!(!s.editing());
+        assert!(s.changes().is_empty());
     }
 
     #[test]
-    fn buttons_share_a_row() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "l");
-        assert_eq!(screen.cursor, RESET);
-        press(&mut screen, "j");
-        assert_eq!(screen.cursor, FIRST_FIELD);
-        press(&mut screen, "k");
-        assert_eq!(screen.cursor, SAVE);
-        let shown = draw(80, 20, |f| screen.render(f));
-        assert!(
-            shown.contains("›  Save changes      Reset to defaults "),
-            "{shown}"
-        );
-    }
-
-    #[test]
-    fn reset_restores_defaults_unsaved() {
+    fn reset_restores_defaults() {
         let mut edited = Reference {
             theme: "solarized-dark".into(),
             ..Reference::default()
         };
         edited.keys.insert("down".into(), "n".into());
-        let mut screen = ConfigScreen::new(edited);
-        press(&mut screen, "l");
-        assert!(!screen.handle(KeyCode::Enter));
-        assert_eq!(screen.reference().theme, Reference::default().theme);
-        assert_eq!(screen.reference().keys, Reference::default().keys);
-        assert!(draw(80, 20, |f| screen.render(f)).contains("j *"));
+        let mut s = ConfigSection::new(edited);
+        s.reset();
+        assert_eq!(s.reference().theme, Reference::default().theme);
+        assert_eq!(s.reference().keys, Reference::default().keys);
+        assert_eq!(s.changes(), ["theme", "down"]);
     }
 
     #[test]
-    fn typing_does_not_move_the_cursor() {
-        let mut screen = ConfigScreen::new(Reference::default());
-        press(&mut screen, "jj");
-        screen.handle(KeyCode::Enter);
-        press(&mut screen, "jj");
-        assert_eq!(screen.cursor, FIRST_FIELD + 1);
+    fn a_theme_without_the_accent_drops_it_until_switched_back() {
+        let mut s = ConfigSection::new(Reference {
+            accent: Some("mauve".into()),
+            ..Reference::default()
+        });
+        pick_theme(&mut s, "sol");
+        assert!(s.reference().palette().is_ok());
+        assert_eq!(s.reference().accent, None);
+        assert_eq!(s.changes().len(), 2);
+        pick_theme(&mut s, "frappe");
+        assert_eq!(s.reference().accent.as_deref(), Some("mauve"));
+        assert!(s.changes().is_empty());
     }
 }

@@ -145,9 +145,7 @@ pub fn load_saved(known: &[&str]) -> Result<Reference> {
 fn parse_saved(text: &str, known: &[&str]) -> Result<Reference> {
     let doc: DocumentMut = text.parse()?;
     if !doc.contains_key("tools") {
-        bail!(
-            "tools not set: run `vimify apply` once, or set `tools = \"all\"` to apply to every tool"
-        );
+        bail!("tools not set: run `vimify` once, or set `tools = \"all\"` to apply to every tool");
     }
     let mut reference = parse(text)?;
     if let Some(Tools::Only(list)) = &mut reference.tools {
@@ -179,7 +177,7 @@ pub fn save_tools(tools: &Tools) -> Result<()> {
     update(|text| with_tools(text, tools))
 }
 
-/// Writes only the theme and keys that differ from `before`, so defaults the user
+/// Writes only the theme, accent and keys that differ from `before`, so defaults the user
 /// never set stay out of the file. A change back to a default removes the setting,
 /// so the user follows later changes to the defaults.
 pub fn save_settings(before: &Reference, after: &Reference) -> Result<()> {
@@ -220,6 +218,14 @@ fn with_settings(text: &str, before: &Reference, after: &Reference) -> Result<St
             doc.remove("theme");
         } else {
             doc["theme"] = value(after.theme.as_str());
+        }
+    }
+    if after.accent != before.accent {
+        match &after.accent {
+            Some(accent) => doc["accent"] = value(accent.as_str()),
+            None => {
+                doc.remove("accent");
+            }
         }
     }
     let defaults = default_keys();
@@ -415,6 +421,12 @@ mod tests {
             r.keys.insert("down".into(), "j".into());
         });
         assert_eq!(out, "\n[keys]\nup = \"i\" # mine\n");
+    }
+
+    #[test]
+    fn a_dropped_accent_is_removed() {
+        let out = edited("accent = \"mauve\"\ntools = []\n", |r| r.accent = None);
+        assert_eq!(out, "tools = []\n");
     }
 
     #[test]

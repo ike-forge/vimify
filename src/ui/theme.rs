@@ -32,7 +32,7 @@ const TERMINAL: Theme = Theme {
 
 static THEME: RwLock<Theme> = RwLock::new(TERMINAL);
 
-/// Global so `vimify config` can repaint as the theme is edited without threading
+/// Global so the main screen can repaint as the theme is edited without threading
 /// the palette through every screen.
 pub fn set(palette: &Palette) {
     let color = |role| {

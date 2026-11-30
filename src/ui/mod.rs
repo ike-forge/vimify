@@ -1,5 +1,6 @@
 mod config;
 mod confirm;
+mod main_screen;
 mod picker;
 mod rollback;
 mod scan;
@@ -20,11 +21,12 @@ use crate::plan::{self, Op, Selection};
 use crate::port::Port;
 use crate::reference::{Reference, Tools};
 use crate::state::State;
-use config::ConfigScreen;
+use config::ConfigSection;
 use confirm::{Choice, ConfirmScreen};
+use main_screen::MainScreen;
 use rollback::RollbackScreen;
 use scan::ScanScreen;
-use select::SelectScreen;
+use select::SelectSection;
 use theme::Themed;
 pub use theme::set as set_theme;
 
@@ -32,6 +34,8 @@ pub use theme::set as set_theme;
 pub struct Outcome {
     pub ops: Vec<Op>,
     pub tools: Tools,
+    /// With the config edits, unsaved.
+    pub reference: Reference,
     /// The port each detected tool resolved to.
     pub ports: Vec<Port>,
 }
@@ -39,34 +43,34 @@ pub struct Outcome {
 /// A scan that finishes within this window never shows its progress screen.
 const SCAN_SCREEN_DELAY: Duration = Duration::from_millis(400);
 
-/// The picker before confirm: `back` restores it with the user's checkboxes.
+/// The picker before confirm: `back` restores it with the user's edits.
 enum Picker {
-    Select(SelectScreen),
+    Main(Box<MainScreen>),
     Rollback(RollbackScreen),
 }
 
 impl Picker {
     fn render(&self, frame: &mut Frame) {
         match self {
-            Picker::Select(s) => s.render(frame),
+            Picker::Main(m) => m.render(frame),
             Picker::Rollback(r) => r.render(frame),
         }
     }
 
     fn captures_input(&self) -> bool {
-        matches!(self, Picker::Select(s) if s.captures_input())
+        matches!(self, Picker::Main(m) if m.captures_input())
     }
 
     fn handle(&mut self, key: KeyCode) -> bool {
         match self {
-            Picker::Select(s) => s.handle(key),
+            Picker::Main(m) => m.handle(key),
             Picker::Rollback(r) => r.handle(key),
         }
     }
 
     fn ports(&self) -> Vec<Port> {
         match self {
-            Picker::Select(s) => s.ports(),
+            Picker::Main(m) => m.tools.ports(),
             Picker::Rollback(_) => Vec::new(),
         }
     }
@@ -85,7 +89,6 @@ pub fn apply(
     reference: &Reference,
     state: &State,
 ) -> Result<Option<Outcome>> {
-    let hash = reference.hash()?;
     let rx = crate::scan::spawn(dirs.clone(), ports.clone());
     let started = Instant::now();
     let screen = Screen::Scan(ScanScreen::new(dirs.len()));
@@ -98,25 +101,31 @@ pub fn apply(
                     while let Ok(ev) = rx.try_recv() {
                         scan.update(ev);
                     }
-                    if scan.finished() && !scan.found().is_empty() {
+                    if scan.finished() {
                         let found = scan.found().to_vec();
-                        let select = SelectScreen::new(found, &ports, reference.tools.as_ref());
-                        *screen = Screen::Pick(Picker::Select(select));
+                        let main = MainScreen::new(
+                            ConfigSection::new(reference.clone()),
+                            SelectSection::new(found, &ports, reference.tools.as_ref()),
+                        );
+                        *screen = Screen::Pick(Picker::Main(Box::new(main)));
                     }
                 }
                 started.elapsed() >= SCAN_SCREEN_DELAY
             },
             |picker| match picker {
-                Picker::Select(s) => {
-                    let selection = s.selection();
-                    ConfirmScreen {
-                        ops: plan::plan(&selection, &s.ports(), state, &hash),
-                        tools: if s.everywhere() {
+                Picker::Main(m) => {
+                    let selection = m.tools.selection();
+                    let edited = m.config.reference();
+                    Ok(ConfirmScreen {
+                        ops: plan::plan(&selection, &m.tools.ports(), state, &edited.hash()?),
+                        tools: if m.tools.everywhere() {
                             Tools::All
                         } else {
                             Tools::Only(plan::listed(reference.tools.as_ref(), &selection))
                         },
-                    }
+                        reference: edited,
+                        changes: m.config.changes(),
+                    })
                 }
                 Picker::Rollback(_) => unreachable!("apply never shows the rollback picker"),
             },
@@ -125,7 +134,8 @@ pub fn apply(
 }
 
 /// `None` if the user quit or no tool is applied.
-pub fn rollback(state: &State, tools: Option<&Tools>) -> Result<Option<Outcome>> {
+pub fn rollback(state: &State, reference: &Reference) -> Result<Option<Outcome>> {
+    let tools = reference.tools.as_ref();
     let screen = Screen::Pick(Picker::Rollback(RollbackScreen::new(state)));
     with_terminal(|terminal| {
         run(
@@ -135,7 +145,7 @@ pub fn rollback(state: &State, tools: Option<&Tools>) -> Result<Option<Outcome>>
             |picker| {
                 let checked = match picker {
                     Picker::Rollback(r) => r.checked(),
-                    Picker::Select(_) => unreachable!("rollback never shows the select picker"),
+                    Picker::Main(_) => unreachable!("rollback never shows the main screen"),
                 };
                 let reverted = Selection {
                     selected: Vec::new(),
@@ -152,41 +162,17 @@ pub fn rollback(state: &State, tools: Option<&Tools>) -> Result<Option<Outcome>>
                     selected: kept,
                     excluded: checked,
                 };
-                ConfirmScreen {
+                Ok(ConfirmScreen {
                     ops: plan::plan(&reverted, &[], state, ""),
                     tools: match tools {
                         Some(Tools::All) if listed.excluded.is_empty() => Tools::All,
                         _ => Tools::Only(plan::listed(tools, &listed)),
                     },
-                }
+                    reference: reference.clone(),
+                    changes: Vec::new(),
+                })
             },
         )
-    })
-}
-
-/// The edited reference on save, `None` if the user quit.
-pub fn config(reference: &Reference) -> Result<Option<Reference>> {
-    let mut screen = ConfigScreen::new(reference.clone());
-    with_terminal(|terminal| {
-        loop {
-            terminal.draw(|f| {
-                theme::background(f);
-                screen.render(f);
-            })?;
-            let Some(key) = next_key()? else {
-                continue;
-            };
-            let quit = matches!(key.code, KeyCode::Char('q') | KeyCode::Esc);
-            if is_ctrl_c(&key) || (quit && !screen.editing()) {
-                return Ok(None);
-            }
-            if screen.handle(key.code) {
-                return Ok(Some(screen.reference().clone()));
-            }
-            if let Some(palette) = screen.palette() {
-                theme::set(&palette);
-            }
-        }
     })
 }
 
@@ -203,7 +189,7 @@ fn run(
     terminal: &mut DefaultTerminal,
     mut screen: Screen,
     mut tick: impl FnMut(&mut Screen) -> bool,
-    confirm: impl Fn(&Picker) -> ConfirmScreen,
+    confirm: impl Fn(&Picker) -> Result<ConfirmScreen>,
 ) -> Result<Option<Outcome>> {
     loop {
         let show_scan = tick(&mut screen);
@@ -231,8 +217,14 @@ fn run(
         }
         screen = match screen {
             Screen::Pick(mut p) => {
-                if p.handle(key.code) {
-                    let c = confirm(&p);
+                let confirmed = p.handle(key.code);
+                if let Picker::Main(m) = &p
+                    && let Some(palette) = m.config.palette()
+                {
+                    theme::set(&palette);
+                }
+                if confirmed {
+                    let c = confirm(&p)?;
                     Screen::Confirm(p, c)
                 } else {
                     Screen::Pick(p)
@@ -243,6 +235,7 @@ fn run(
                     return Ok(Some(Outcome {
                         ops: c.ops,
                         tools: c.tools,
+                        reference: c.reference,
                         ports: p.ports(),
                     }));
                 }

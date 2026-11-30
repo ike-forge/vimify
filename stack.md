@@ -68,25 +68,26 @@ both running; `sandbox:cluster:delete` and `sandbox:s3:delete` remove them. Demo
 ## Interface
 
 ```
-$ vimify apply
+$ vimify
 
  Scanning  ███████████░░░░░░░  6/11  ~/.cargo/bin
 
- › Apply changes
-   [x] select all
-   [ ] select none
-   ─────────────────
-   [x] lazygit
-   [ ] lazysql      (excluded)
-   [x] yazi
+   Reset config to defaults   › Apply config
 
-$ vimify config
-
- › Save changes
-   Reset to defaults
+ config
    theme   catppuccin-frappe
    left    h
    down    n *
+
+ tools
+   ( ) apply everywhere
+   (•) select manually
+
+   [ ] select none
+   ─────────────────
+   [x] lazygit
+   [ ] lazysql
+   [x] yazi
 ```
 
 - Progress is per scanned directory, not per file.

@@ -17,24 +17,25 @@
 
 | Command           | Does                                                              |
 | ----------------- | ----------------------------------------------------------------- |
-| `vimify`          | Prints help                                                       |
-| `vimify config`   | Edits theme and keys. Saves only; applied tools plan as `update` on the next apply. Reset to defaults is an unsaved edit; saving removes defaulted settings from the file, so later default changes reach the user |
-| `vimify apply`    | The flow below                                                    |
-| `vimify apply -y` | No UI: scan, take the select screen's initial checks, execute. Fails without a config file, on an invalid one, or without `tools`. An unknown tool in `tools` is invalid. Leaves `tools` as saved |
+| `vimify`          | The flow below. `vimify apply` is the same                        |
+| `vimify apply -y` | No UI: scan, take the main screen's initial checks, execute. Fails without a config file, on an invalid one, or without `tools`. An unknown tool in `tools` is invalid. Leaves `tools` as saved |
 | `vimify rollback` | Lists applied tools, all unchecked; checked ones revert through confirm and execute, and leave `tools`. `"all"` narrows to the applied tools that stay. No scan: revert needs only state |
 
 ## Flow
 
 ```
-scan ──▶ select ──▶ plan ──▶ confirm ──▶ execute ──▶ result
+scan ──▶ main ──▶ plan ──▶ confirm ──▶ execute ──▶ result
 ```
 
 1. **scan:** walk scan dirs, match binaries against port `binaries`. One progress
    tick per dir. Runs on a worker thread, events over a channel to the UI loop.
-2. **select:** `Apply changes`, then a choice between `apply everywhere` and
-   `select manually`, `select none`, then detected tools with status (`applied`,
-   `modified`, `update`). Enter on `Apply changes` goes to confirm; on any other
-   row it toggles. `apply everywhere` checks every supported tool and greys out
+2. **main:** `Reset config to defaults` and `Apply config`, then the config (theme
+   and keys), then the tools. Config edits, the reset included, stay unsaved until
+   confirm; quitting discards them. Saving removes defaulted settings from the file,
+   so later default changes reach the user, and an accent the new theme lacks.
+   The tools are a choice between `apply everywhere` and `select manually`,
+   `select none`, then detected tools with their support. Enter on `Apply config`
+   goes to confirm. `apply everywhere` checks every supported tool and greys out
    the rows below the choice, which then do nothing. `select manually` keeps the
    checks and makes them editable. `apply everywhere` starts selected on a first
    run and with `tools = "all"`; otherwise `select manually` starts with the
@@ -52,7 +53,9 @@ scan ──▶ select ──▶ plan ──▶ confirm ──▶ execute ──�
    `apply everywhere` saves `tools = "all"`, which also covers tools installed or
    supported later. `select manually` saves the checked tools; listed tools not
    detected this run stay listed. Either is what lets `apply -y` run.
-4. **confirm:** the override warning, listing every file to apply and revert.
+4. **confirm:** the override warning, listing every file to apply and revert and the
+   config settings changed. Accepting saves the config and `tools`, even with nothing
+   to apply. The plan uses the edited config.
 5. **execute:** per tool, independently. One failure does not stop the others.
 
 ## Ports
@@ -305,7 +308,7 @@ src/
   backup.rs     reuse an identical .bak, else copy to the first free name
   apply.rs      strategies, atomic write, revert
   state.rs      applied-state store
-  ui/           ratatui screens: config, scan, select, rollback, confirm; drawn in
+  ui/           ratatui screens: scan, main (config, select), rollback, confirm; drawn in
                 the reference palette, previewed live in the theme picker
 ```
 

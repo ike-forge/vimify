@@ -10,7 +10,7 @@ use ratatui::widgets::{List, ListItem, Paragraph, Wrap};
 use super::theme::{self, Themed};
 use crate::paths;
 use crate::plan::{Action, Op};
-use crate::reference::Tools;
+use crate::reference::{Reference, Tools};
 
 pub enum Choice {
     Accept,
@@ -20,6 +20,9 @@ pub enum Choice {
 pub struct ConfirmScreen {
     pub ops: Vec<Op>,
     pub tools: Tools,
+    pub reference: Reference,
+    /// Settings saved to the reference on confirm.
+    pub changes: Vec<String>,
 }
 
 impl ConfirmScreen {
@@ -38,7 +41,7 @@ impl ConfirmScreen {
             Constraint::Length(3),
             Constraint::Fill(1),
             Constraint::Length(legend_lines.len() as u16 + 1),
-            Constraint::Length(2),
+            Constraint::Length(self.changes.len().min(1) as u16 + 2),
             Constraint::Length(1),
         ])
         .margin(1)
@@ -51,7 +54,9 @@ impl ConfirmScreen {
                     .bold(),
             )]
         } else {
-            vec![Line::from("Nothing to apply.".muted())]
+            vec![Line::from(
+                "Nothing to apply. Confirming only saves.".muted(),
+            )]
         };
         if self.ops.iter().any(|op| op.action.manual()) {
             warning_text.push(Line::from(
@@ -73,10 +78,15 @@ impl ConfirmScreen {
         );
         frame.render_widget(self.list(), list);
         frame.render_widget(Paragraph::new(legend_lines), legend);
-        frame.render_widget(
-            Line::from(vec!["Managed on later runs: ".muted(), managed.into()]),
-            tools,
-        );
+        let mut saved = vec![Line::from(vec![
+            "Managed on later runs: ".muted(),
+            managed.into(),
+        ])];
+        if !self.changes.is_empty() {
+            let changes = self.changes.join(", ").warning();
+            saved.push(Line::from(vec!["Config changes: ".muted(), changes]));
+        }
+        frame.render_widget(Paragraph::new(saved), tools);
         frame.render_widget(Line::from("y confirm  n back  q quit").muted(), footer);
     }
 
@@ -160,5 +170,24 @@ fn meaning(action: &Action) -> &'static str {
         Action::Revert { .. } => "deselected; restores the config from before vimify",
         Action::Current { .. } => "applied before and unchanged; skipped",
         Action::Unsupported => "port has no editor or mappings yet; skipped",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::tests::draw;
+
+    #[test]
+    fn shows_what_confirming_saves() {
+        let screen = ConfirmScreen {
+            ops: Vec::new(),
+            tools: Tools::All,
+            reference: Reference::default(),
+            changes: vec!["theme".into(), "down".into()],
+        };
+        let shown = draw(80, 20, |f| screen.render(f));
+        assert!(shown.contains("Config changes: theme, down"), "{shown}");
+        assert!(shown.contains("Nothing to apply"), "{shown}");
     }
 }

@@ -4,17 +4,16 @@ use vimify::{apply, paths, plan, port, reference, scan, state, ui};
 
 /// One vim-style keymap and theme for your CLI and TUI tools.
 #[derive(Parser)]
-#[command(version, arg_required_else_help = true)]
+#[command(version)]
 struct Cli {
+    /// Without one: edit the config, select tools and apply
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
 enum Command {
-    /// Edit the theme and keys in ~/.config/vimify/config.toml
-    Config,
-    /// Scan for supported tools and apply the config to the selected ones
+    /// Same as `vimify` without a command
     Apply {
         /// No prompts: apply to the detected tools listed in `tools`. Fails if the
         /// config is missing, invalid, or has no `tools` (`"all"` for every tool)
@@ -26,7 +25,9 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    let command = Cli::parse().command;
+    let command = Cli::parse()
+        .command
+        .unwrap_or(Command::Apply { yes: false });
     let ports = port::embedded()?;
     let reference = match command {
         Command::Apply { yes: true } => {
@@ -37,7 +38,6 @@ fn main() -> Result<()> {
     };
     ui::set_theme(&reference.palette()?);
     match command {
-        Command::Config => config(&reference),
         Command::Apply { yes: false } => {
             apply(&reference, port::override_paths(ports, &reference.paths)?)
         }
@@ -46,19 +46,6 @@ fn main() -> Result<()> {
         }
         Command::Rollback => rollback(&reference),
     }
-}
-
-fn config(reference: &reference::Reference) -> Result<()> {
-    let Some(edited) = ui::config(reference)? else {
-        return Ok(());
-    };
-    if edited.hash()? == reference.hash()? {
-        println!("No changes.");
-        return Ok(());
-    }
-    reference::save_settings(reference, &edited)?;
-    println!("Saved. Run `vimify apply` to update your tools.");
-    Ok(())
 }
 
 fn scan_dirs(reference: &reference::Reference) -> Vec<std::path::PathBuf> {
@@ -71,8 +58,9 @@ fn apply(reference: &reference::Reference, ports: Vec<port::Port>) -> Result<()>
     let Some(outcome) = ui::apply(scan_dirs(reference), ports, reference, &state)? else {
         return Ok(());
     };
+    reference::save_settings(reference, &outcome.reference)?;
     reference::save_tools(&outcome.tools)?;
-    execute(reference, &outcome.ops, &outcome.ports, &mut state)
+    execute(&outcome.reference, &outcome.ops, &outcome.ports, &mut state)
 }
 
 /// What an interactive apply does when the user confirms the preselection. `tools`
@@ -97,7 +85,7 @@ fn rollback(reference: &reference::Reference) -> Result<()> {
         println!("Nothing to roll back: no tool is applied.");
         return Ok(());
     }
-    let Some(outcome) = ui::rollback(&state, reference.tools.as_ref())? else {
+    let Some(outcome) = ui::rollback(&state, reference)? else {
         return Ok(());
     };
     reference::save_tools(&outcome.tools)?;

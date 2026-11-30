@@ -1,21 +1,19 @@
 use ratatui::Frame;
-use ratatui::crossterm::event::KeyCode;
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::Rect;
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{Clear, ListItem, Paragraph, Wrap};
 
+use super::row;
 use super::theme::{self, Themed};
-use super::{cursor_list, row};
 use crate::paths;
 use crate::plan::Selection;
 use crate::port::{self, Port};
 use crate::reference::Tools;
 use crate::scan::Detection;
 
-/// Rows above the tools: `Apply changes`, `apply everywhere`, `select manually`,
-/// `select none`.
-const ACTIONS: usize = 4;
+/// Rows above the tools: `apply everywhere`, `select manually`, `select none`.
+const ACTIONS: usize = 3;
 
 struct Tool {
     detection: Detection,
@@ -31,17 +29,17 @@ impl Tool {
     }
 }
 
-pub struct SelectScreen {
+/// The tool rows of the main screen.
+pub struct SelectSection {
     tools: Vec<Tool>,
     /// Saves `tools = "all"`. The rows below it are greyed out and inert until
     /// `select manually`.
     everywhere: bool,
-    cursor: usize,
     /// Index into `tools` of the tool shown in the info modal.
     info: Option<usize>,
 }
 
-impl SelectScreen {
+impl SelectSection {
     /// Supported tools first, so the greyed-out ones collect at the bottom.
     pub fn new(found: Vec<Detection>, ports: &[Port], tools: Option<&Tools>) -> Self {
         let everywhere = matches!(tools, None | Some(Tools::All));
@@ -65,7 +63,6 @@ impl SelectScreen {
         Self {
             tools,
             everywhere,
-            cursor: 0,
             info: None,
         }
     }
@@ -80,24 +77,16 @@ impl SelectScreen {
         self.info.is_some()
     }
 
-    /// Returns true on confirm.
-    pub fn handle(&mut self, key: KeyCode) -> bool {
-        if self.info.is_some() {
-            self.info = None;
-            return false;
-        }
-        let last = ACTIONS + self.tools.len() - 1;
-        match key {
-            KeyCode::Enter if self.cursor == 0 => return true,
-            KeyCode::Char('j') | KeyCode::Down => self.cursor = (self.cursor + 1).min(last),
-            KeyCode::Char('k') | KeyCode::Up => self.cursor = self.cursor.saturating_sub(1),
-            KeyCode::Char('g') | KeyCode::Home => self.cursor = 0,
-            KeyCode::Char('G') | KeyCode::End => self.cursor = last,
-            KeyCode::Char(' ') | KeyCode::Enter => self.toggle(),
-            KeyCode::Char('i') => self.info = self.cursor.checked_sub(ACTIONS),
-            _ => {}
-        }
-        false
+    pub fn close_info(&mut self) {
+        self.info = None;
+    }
+
+    pub fn show_info(&mut self, row: usize) {
+        self.info = row.checked_sub(ACTIONS);
+    }
+
+    pub fn rows(&self) -> usize {
+        ACTIONS + self.tools.len()
     }
 
     /// Unsupported tools are in neither list: they are not the user's choice, and with
@@ -124,16 +113,15 @@ impl SelectScreen {
         self.everywhere
     }
 
-    fn toggle(&mut self) {
-        match self.cursor {
-            0 => {}
-            1 => {
+    pub fn toggle(&mut self, row: usize) {
+        match row {
+            0 => {
                 self.everywhere = true;
                 self.set_all(true);
             }
-            2 => self.everywhere = false,
+            1 => self.everywhere = false,
             _ if self.everywhere => {}
-            3 => self.set_all(false),
+            2 => self.set_all(false),
             i => {
                 let tool = &mut self.tools[i - ACTIONS];
                 tool.checked = tool.supported() && !tool.checked;
@@ -151,23 +139,16 @@ impl SelectScreen {
         !self.tools.iter().any(|t| t.checked)
     }
 
-    pub fn render(&self, frame: &mut Frame) {
-        let [title, body] = Layout::vertical([Constraint::Length(2), Constraint::Fill(1)])
-            .margin(1)
-            .areas(frame.area());
-        let [list, footer] =
-            Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(body);
-        frame.render_widget(
-            Line::from("space toggle  i details  q quit").muted(),
-            footer,
-        );
-
-        let width = self
-            .tools
+    fn name_width(&self) -> usize {
+        self.tools
             .iter()
             .map(|t| t.detection.port.len())
             .max()
-            .unwrap_or(0);
+            .unwrap_or(0)
+    }
+
+    pub fn items(&self) -> Vec<ListItem<'static>> {
+        let width = self.name_width();
         let manual = |item: ListItem<'static>| {
             if self.everywhere {
                 item.style(Style::new().dim())
@@ -175,9 +156,7 @@ impl SelectScreen {
                 item
             }
         };
-        let items = [
-            ListItem::new(Line::from(" Apply changes ".button())),
-            ListItem::new(""),
+        [
             radio(
                 self.everywhere,
                 vec![
@@ -212,18 +191,22 @@ impl SelectScreen {
                     Span::from(format!("  {}", paths::display(&tool.detection.path))).muted(),
                 ],
             ))
-        }));
-        // The blank lines and the separator occupy list indices but are not selectable.
-        let index = match self.cursor {
-            0 => 0,
-            1 | 2 => self.cursor + 1,
-            3 => self.cursor + 2,
-            _ => self.cursor + 3,
-        };
-        let mut state = ListState::default().with_selected(Some(index));
+        }))
+        .collect()
+    }
 
-        frame.render_widget(Line::from(vec!["vimify".bold(), " apply".into()]), title);
-        frame.render_stateful_widget(cursor_list(items.collect()), list, &mut state);
+    /// The index into `items` of a selectable row: the blank line and the separator
+    /// are not.
+    pub fn item_index(row: usize) -> usize {
+        match row {
+            0 | 1 => row,
+            2 => row + 1,
+            _ => row + 2,
+        }
+    }
+
+    /// The info modal, beside the tool's line `row`.
+    pub fn render_modal(&self, frame: &mut Frame, row: Rect) {
         if let Some(tool) = self.info.and_then(|i| self.tools.get(i)) {
             let row_width = self
                 .tools
@@ -231,17 +214,13 @@ impl SelectScreen {
                 .map(|t| paths::display(&t.detection.path).chars().count())
                 .max()
                 .unwrap_or(0)
-                + width
+                + self.name_width()
                 + 2 * 3
                 + 9
                 + 9
                 + 2;
-            let anchor = Rect {
-                x: list.x + row_width as u16 + 2,
-                y: list.y + index as u16,
-                ..list
-            };
-            render_info(frame, tool, anchor);
+            let x = row.x + row_width as u16 + 2;
+            render_info(frame, tool, Rect { x, ..row });
         }
     }
 }
@@ -340,7 +319,7 @@ mod tests {
     const SUPPORTED: &str = "schema = 1\nversion = \"1\"\nbinaries = []\n[[target]]\nformat = \"yaml\"\nstrategy = \"edit\"\nkey_notation = \"angle\"\npaths = [\"~/.config/c/config.yml\"]\n[target.keys]\na = \"down\"\n[target.theme]\nb = \"{accent}\"\n";
     const UNSUPPORTED: &str = "schema = 1\nversion = \"1\"\nbinaries = []\n";
 
-    fn mixed(supported: &[&str], unsupported: &[&str], tools: Option<Tools>) -> SelectScreen {
+    fn mixed(supported: &[&str], unsupported: &[&str], tools: Option<Tools>) -> SelectSection {
         let ports: Vec<Port> = supported
             .iter()
             .map(|n| port::parse(n, SUPPORTED).unwrap())
@@ -358,10 +337,10 @@ mod tests {
                 version: Some(semver::Version::new(1, 0, 0)),
             })
             .collect();
-        SelectScreen::new(found, &ports, tools.as_ref())
+        SelectSection::new(found, &ports, tools.as_ref())
     }
 
-    fn screen(names: &[&str]) -> SelectScreen {
+    fn screen(names: &[&str]) -> SelectSection {
         mixed(names, &[], None)
     }
 
@@ -371,12 +350,6 @@ mod tests {
             .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join("\n")
-    }
-
-    fn press(s: &mut SelectScreen, keys: &str) {
-        for c in keys.chars() {
-            s.handle(KeyCode::Char(c));
-        }
     }
 
     fn selection(selected: &[&str], excluded: &[&str]) -> Selection {
@@ -403,9 +376,10 @@ mod tests {
     #[test]
     fn select_none_then_everywhere() {
         let mut s = screen(&["a", "b"]);
-        press(&mut s, "jj j ");
+        s.toggle(1);
+        s.toggle(2);
         assert!(s.none_checked() && !s.everywhere());
-        press(&mut s, "kk ");
+        s.toggle(0);
         assert!(s.everywhere());
         assert_eq!(s.selection(), selection(&["a", "b"], &[]));
     }
@@ -413,7 +387,7 @@ mod tests {
     #[test]
     fn manual_keeps_the_checks() {
         let mut s = screen(&["a", "b"]);
-        press(&mut s, "jj ");
+        s.toggle(1);
         assert!(!s.everywhere());
         assert_eq!(s.selection(), selection(&["a", "b"], &[]));
     }
@@ -421,7 +395,8 @@ mod tests {
     #[test]
     fn everywhere_ignores_the_manual_rows() {
         let mut s = screen(&["a", "b"]);
-        press(&mut s, "jjj jj ");
+        s.toggle(2);
+        s.toggle(4);
         assert!(s.everywhere());
         assert_eq!(s.selection(), selection(&["a", "b"], &[]));
     }
@@ -429,22 +404,10 @@ mod tests {
     #[test]
     fn toggling_a_tool_updates_action_rows() {
         let mut s = screen(&["a", "b"]);
-        press(&mut s, "jj jj ");
+        s.toggle(1);
+        s.toggle(3);
         assert_eq!(s.selection(), selection(&["b"], &["a"]));
         assert!(!s.everywhere() && !s.none_checked());
-    }
-
-    #[test]
-    fn cursor_stays_in_bounds() {
-        let mut s = screen(&["a"]);
-        press(&mut s, "kkk");
-        assert_eq!(s.cursor, 0);
-        press(&mut s, "jjjjjj");
-        assert_eq!(s.cursor, 4);
-        press(&mut s, "g");
-        assert_eq!(s.cursor, 0);
-        press(&mut s, "G");
-        assert_eq!(s.cursor, 4);
     }
 
     #[test]
@@ -456,7 +419,8 @@ mod tests {
     #[test]
     fn unsupported_tools_cannot_be_toggled() {
         let mut s = mixed(&[], &["a"], None);
-        press(&mut s, "jj jj ");
+        s.toggle(1);
+        s.toggle(3);
         assert_eq!(s.selection(), selection(&[], &[]));
         assert!(!s.tools[0].checked);
     }
@@ -464,9 +428,10 @@ mod tests {
     #[test]
     fn everywhere_skips_unsupported_tools() {
         let mut s = mixed(&["a"], &["b"], None);
-        press(&mut s, "jj j ");
+        s.toggle(1);
+        s.toggle(2);
         assert!(s.none_checked());
-        press(&mut s, "kk ");
+        s.toggle(0);
         assert_eq!(s.selection(), selection(&["a"], &[]));
         assert!(!s.tools[1].checked);
     }
@@ -476,26 +441,6 @@ mod tests {
         let s = mixed(&["z"], &["a"], None);
         let names: Vec<_> = s.tools.iter().map(|t| t.detection.port.as_str()).collect();
         assert_eq!(names, ["z", "a"]);
-    }
-
-    #[test]
-    fn info_opens_on_a_tool_and_any_key_closes_it() {
-        let mut s = screen(&["a"]);
-        press(&mut s, "i");
-        assert!(!s.captures_input());
-        press(&mut s, "jjjji");
-        assert!(s.captures_input());
-
-        assert!(!s.handle(KeyCode::Enter));
-
-        assert!(!s.captures_input());
-    }
-
-    #[test]
-    fn keys_do_not_reach_the_list_while_the_modal_is_open() {
-        let mut s = screen(&["a"]);
-        press(&mut s, "jj jji ");
-        assert!(s.tools[0].checked);
     }
 
     #[test]
@@ -529,22 +474,12 @@ mod tests {
             version: Some(semver::Version::new(2, 1, 0)),
         }];
 
-        let s = SelectScreen::new(found, &[port], None);
+        let s = SelectSection::new(found, &[port], None);
 
         assert!(s.tools[0].untested);
         assert!(s.tools[0].checked);
         let out = text(&s.tools[0]);
         assert!(out.contains("Version    2.1.0"), "{out}");
         assert!(out.contains("Port for   >=1.0, <2.0"), "{out}");
-    }
-
-    #[test]
-    fn enter_confirms_on_the_button_and_toggles_elsewhere() {
-        let mut s = screen(&["a"]);
-        press(&mut s, "jj G");
-        assert!(!s.handle(KeyCode::Enter));
-        assert!(!s.tools[0].checked);
-        press(&mut s, "g");
-        assert!(s.handle(KeyCode::Enter));
     }
 }

@@ -76,13 +76,14 @@ seed() {
   cp "$CFG" /tmp/original
 }
 
-# Reaches the confirm screen. Arguments are keys for the select screen.
+# Reaches the confirm screen. Arguments are keys for the main screen,
+# where Tab Tab reaches the tools.
 confirm() {
   close
-  tmux -u new-session -d -s app -x 150 -y 40 'vimify apply 2>&1; echo EXIT=$?; sleep 60'
+  tmux -u new-session -d -s app -x 150 -y 60 'vimify 2>&1; echo EXIT=$?; sleep 60'
   wait_for 'apply everywhere' || return 1
   [ "$#" = 0 ] || tmux -u send-keys -t app "$@"
-  # Enter only confirms on the `Apply changes` row, the top one.
+  # Enter only confirms on the `Apply config` button, where g goes.
   tmux -u send-keys -t app g Enter
   wait_for ' confirm'
 }
@@ -96,7 +97,7 @@ accept() {
 close_after_read() { OUTPUT=$(screen); close; }
 
 apply() { confirm && accept; }
-revert() { confirm j j Space j Space && accept; }
+revert() { confirm Tab Tab j Space j Space && accept; }
 
 on_screen() { screen | grep -q -- "$1" || fail "screen lacks '$1'"; }
 off_screen() { ! screen | grep -q -- "$1" || fail "screen shows '$1'"; }
@@ -227,7 +228,7 @@ test_unusable_config_fails_without_touching_it() {
 test_revert_of_an_untouched_file_is_byte_identical() {
   seed
   apply
-  confirm j j Space j Space
+  confirm Tab Tab j Space j Space
   on_screen 'revert .*lazygit'
   off_screen 'updated manually'
   accept
@@ -267,25 +268,27 @@ test_rollback_with_nothing_applied_says_so() {
   in_output 'Nothing to roll back'
 }
 
-test_config_saves_edits_for_apply() {
+test_config_edits_apply_on_confirm() {
   seed
   apply
-  start config
-  wait_for 'Save changes' || return
-  # Row 4 is down, below Save and Reset; clear j, type m, then save from the top row.
-  tmux -u send-keys -t app j j j j Enter BSpace m Enter g Enter
-  wait_for 'EXIT=' && close_after_read
-  in_output 'vimify apply'
-  in_file "$REFERENCE" 'down = "m"'
-  confirm
+  # Row 3 of the config is down: clear j, type m.
+  confirm Tab j j Enter BSpace m Enter
+  on_screen 'Config changes: down'
   on_screen 'update .*lazygit'
+  not_in_file "$REFERENCE" 'down = "m"'
+  accept
+  in_file "$REFERENCE" 'down = "m"'
+  in_file "$CFG" 'nextItem-alt: m'
 }
 
-test_bare_vimify_prints_help() {
-  close
-  OUTPUT=$(vimify 2>&1)
-  in_output 'rollback'
-  in_output 'config'
+test_quit_discards_config_edits() {
+  seed
+  apply
+  confirm Tab j j Enter BSpace m Enter
+  tmux -u send-keys -t app n q
+  wait_for 'EXIT=' && close_after_read
+  not_in_file "$REFERENCE" 'down = "m"'
+  in_file "$CFG" 'nextItem-alt: j'
 }
 
 test_unrelated_edits_are_not_manual_and_survive_revert() {
@@ -296,7 +299,7 @@ test_unrelated_edits_are_not_manual_and_survive_revert() {
   confirm
   on_screen 'current .*lazygit'
   off_screen 'by hand'
-  confirm j j Space j Space
+  confirm Tab Tab j Space j Space
   off_screen 'updated manually'
   accept
   is_text "${ORIGINAL/autoFetch: false # corporate proxy/autoFetch: true # by hand}os: {editPreset: nvim} # by hand"
@@ -309,7 +312,7 @@ test_manual_theme_edit_warns_on_apply() {
   confirm
   on_screen 'changed by hand'
   on_screen 'updated manually, force update'
-  # Back to select, then quit: nothing is forced.
+  # Back to the main screen, then quit: nothing is forced.
   tmux -u send-keys -t app n q
   wait_for 'EXIT='
   close_after_read
@@ -327,7 +330,7 @@ test_manual_key_edit_warns_on_revert() {
   apply
   sed -i 's/prevItem-alt: k/prevItem-alt: i/' "$CFG"
   sed -i 's/autoFetch: false # corporate proxy/autoFetch: true # by hand/' "$CFG"
-  confirm j j Space j Space
+  confirm Tab Tab j Space j Space
   on_screen 'changed by hand'
   on_screen 'updated manually, force revert'
   accept
@@ -397,10 +400,10 @@ test_lazygit_honours_what_vimify_wrote() {
 
 test_info_modal_shows_what_a_port_covers() {
   reset
-  tmux -u new-session -d -s app -x 150 -y 40 'vimify apply 2>&1; echo EXIT=$?; sleep 60'
+  tmux -u new-session -d -s app -x 150 -y 60 'vimify 2>&1; echo EXIT=$?; sleep 60'
   wait_for 'apply everywhere' || return
   # The tools sort as alacritty, bat, btop, gitui, k9s, kitty, lazydocker.
-  tmux -u send-keys -t app j j j j j j j j j j i
+  tmux -u send-keys -t app Tab Tab j j j j j j j j j i
   wait_for 'any key closes' || return
   on_screen 'Keys *none'
   on_screen 'Theme *4 settings'
@@ -416,7 +419,7 @@ test_info_modal_shows_what_a_port_covers() {
 
 test_versions_are_detected_and_shown() {
   reset
-  tmux -u new-session -d -s app -x 150 -y 40 'vimify apply 2>&1; sleep 60'
+  tmux -u new-session -d -s app -x 150 -y 60 'vimify 2>&1; sleep 60'
   wait_for 'apply everywhere' || return
   on_screen 'lazygit .*0\.66\.1 .*supported'
   on_screen 'lazysql .*0\.7\.0 .*supported'

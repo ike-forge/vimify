@@ -82,7 +82,7 @@ impl Action {
     }
 }
 
-/// What the select screen starts with checked, and the port each detection resolved to.
+/// What the main screen starts with checked, and the port each detection resolved to.
 /// Unsupported tools are in neither list, as on that screen.
 pub fn preselect(found: &[Detection], ports: &[Port], tools: &Tools) -> (Selection, Vec<Port>) {
     let mut selection = Selection {
