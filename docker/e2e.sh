@@ -402,8 +402,8 @@ test_info_modal_shows_what_a_port_covers() {
   reset
   tmux -u new-session -d -s app -x 150 -y 60 'vimify 2>&1; echo EXIT=$?; sleep 60'
   wait_for 'apply everywhere' || return
-  # The tools sort as alacritty, bat, btop, gitui, k9s, kitty, lazydocker.
-  tmux -u send-keys -t app Tab Tab j j j j j j j j j i
+  # The tools sort as alacritty, bat, btop, gitui, k9s, kitty, lazydb, lazydocker.
+  tmux -u send-keys -t app Tab Tab j j j j j j j j j j i
   wait_for 'any key closes' || return
   on_screen 'Keys *none'
   on_screen 'Theme *4 settings'
