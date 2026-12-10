@@ -63,7 +63,7 @@ reset() {
   rm -rf ~/.config/lazygit ~/.config/lazydocker ~/.config/lfk ~/.config/lazysql \
     ~/.config/bat ~/.config/btop ~/.config/k9s ~/.config/yazi ~/.stu ~/.config/lesskey ~/.config/gitui \
     ~/.config/vimify ~/.local/state/vimify ~/.cache/vimify \
-    ~/.config/kitty ~/.config/alacritty ~/.config/lazydb ~/.config/wingmux ~/.config/seeek \
+    ~/.config/kitty ~/.config/alacritty ~/.config/lazydb ~/.config/wingmux ~/.config/seeek ~/.config/sofka \
     ~/.config/nvim ~/.local/share/nvim ~/.cache/nvim
   mkdir -p ~/.config/lazysql
   cp /tmp/lazysql.seed "$LAZYSQL"
@@ -427,6 +427,7 @@ test_versions_are_detected_and_shown() {
   on_screen 'gitui .*0\.28\.1 .*supported'
   on_screen 'stu .*0\.7\.6 .*supported'
   on_screen 'seeek .*0\.1\.1 .*supported'
+  on_screen 'sofka .*0\.44\.1 .*supported'
   on_screen 'less .*supported'
   on_screen 'kitty .*0\.41\.1 .*supported'
   on_screen 'alacritty .*0\.15\.1 .*supported'
@@ -796,6 +797,33 @@ test_seeek_honours_what_vimify_wrote() {
   kill "$s3"
   revert
   absent ~/.config/seeek/config.toml
+}
+
+# sofka keeps its default keymap when it rejects one, so help listing alt-d for delete
+# proves it took vimify's keys. An unreachable context needs no cluster.
+test_sofka_honours_what_vimify_wrote() {
+  reset
+  mkdir -p ~/.config/vimify
+  printf '[keys]\ndown = "<C-n>"\n' >"$REFERENCE"
+  apply
+  local file=~/.config/sofka/conf.d/vimify.toml
+  in_file "$file" 'down = \["ctrl-n", "down"\]'
+  in_file "$file" 'name = "catppuccin-frappe"'
+  close
+  printf 'apiVersion: v1\nkind: Config\nclusters: [{name: off, cluster: {server: "https://127.0.0.1:9"}}]\ncontexts: [{name: off, context: {cluster: off, user: off}}]\ncurrent-context: off\nusers: [{name: off, user: {token: x}}]\n' >/tmp/off.kubeconfig
+  tmux -u new-session -d -s app -x 150 -y 40 \
+    "$TRUECOLOR sofka --kubeconfig /tmp/off.kubeconfig; sleep 60"
+  wait_for 'cannot connect' || return
+  tmux -u send-keys -t app Escape
+  sleep 0.5
+  tmux -u send-keys -t app '?'
+  wait_for 'Help' || return
+  on_screen 'alt-d .*delete'
+  # sofka's own arrow key survives.
+  on_screen 'ctrl-n / down .*down'
+  close
+  revert
+  absent "$file"
 }
 
 test_k9s_loads_the_skin() {

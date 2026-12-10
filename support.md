@@ -13,6 +13,7 @@ blank: the tool has no such action
 | yazi       | ≥ 26.9   |  ✅  |  ✅  |  ✅  |  ✅   |  ✅  |   ✅   |  ✅  |  ✅   |
 | gitui      | ≥ 0.28   |  ✅  |  ✅  |  ✅  |  ✅   |  ✅  |   ✅   |  ✅  |  ✅   |
 | lfk        | ≥ 0.19   |  ✅  |  ✅  |  ✅  |  ✅   |  ✅  |   ✅   |  ➖  |  ✅   |
+| sofka      | ≥ 0.32   |  🟡  |  ✅  |  ✅  |  🟡   |  🟡  |   ❌   |  🟡  |  ✅   |
 | lazysql    | ≥ 0.7    |  ❌  |  ✅  |  ✅  |  ❌   |  ✅  |   ✅   |  ✅  |  ✅   |
 | less       | ≥ 582    |  ✅  |  ✅  |  ✅  |  ✅   |      |        |  ✅  |  ❌   |
 | stu        | ≥ 0.7    |  🟡  |  ✅  |  ✅  |  🟡   |  ✅  |        |  ❌  |  ➖   |
@@ -34,6 +35,7 @@ blank: the tool has no such action
 | yazi       | ❌  |   ✅   |   ✅    |    ✅     |   ✅   |  ❌  |
 | gitui      | ✅  |   ✅   |   ✅    |    ✅     |   ✅   |  ✅  |
 | lfk        | ➖  |   ➖   |   ➖    |    ➖     |   ✅   |  🟡  |
+| sofka      | ✅  |   ✅   |   ✅    |    ✅     |   ✅   |  ✅  |
 | lazysql    | ✅  |   ✅   |   🟡    |    🟡     |   ✅   |  ✅  |
 | less       | ✅  |   ✅   |   ✅    |    ✅     |   ✅   |  ❌  |
 | stu        | ✅  |   ✅   |   ✅    |    ✅     |   ✅   |  ✅  |
@@ -81,6 +83,15 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
   cannot delete. Every vimify theme is built into seeek, which does not take the
   accent. A theme in `.seeek.toml`, `SEEEK_THEME` or `--theme` wins, and
   `$SEEEK_CONFIG` replaces the file vimify writes.
+- **sofka**: vimify writes `conf.d/vimify.toml`, which wins over `config.toml` and
+  earlier drop-ins; a cluster or context override wins over it. Mapped keys sit beside
+  sofka's arrows, Home and End. left and right scroll the YAML, describe, events, logs
+  and RBAC views; tables keep the arrows. yank copies lines in those views; y in tables
+  still shows YAML. page_up and page_down are half pages. delete is not mapped: d
+  describes, and delete moves from ctrl-d to alt-d to free ctrl-d. quit leaves the
+  table; q still closes other views. A key sofka already uses in a view makes it
+  reject the whole keymap and keep its defaults; `:config` names the conflict. Every
+  vimify theme is built into sofka, which does not take the accent.
 - **btop**: keys are btop's vim mode, hardcoded to h, j, k and l. Rebinding them in
   the reference has no effect. btop rewrites `btop.conf` on exit and drops comments.
 - **lfk**: quit, top, bottom and paging stay on q, g, G, ctrl+u and ctrl+d, which lfk
@@ -131,6 +142,7 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 | gitui      | `gitui/key_bindings.ron`, `gitui/theme.ron` (whole file)      |
 | lazysql    | `lazysql/config.toml`                                         |
 | stu        | `~/.stu/keybindings.toml`                                     |
+| sofka      | `sofka/conf.d/vimify.toml`                                    |
 | seeek      | `seeek/config.toml`                                           |
 | btop       | `btop/btop.conf`, `btop/themes/vimify.theme`                  |
 | lfk        | `lfk/config.yaml`                                             |

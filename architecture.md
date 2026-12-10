@@ -115,6 +115,10 @@ does not say which of several files it replaces. A file added to the list plans 
 `update`; one dropped from it is left as it is, and stays in state so rollback still
 restores it.
 
+A tool setting that takes a list of keys keeps its own beside the mapped one through
+`keep`, so the arrows still move: `[target.keep] "keys.navigation.down" = ["down"]`
+writes `["j", "down"]`.
+
 `{role}` fills anywhere in a value (`'"{accent}"'`), for tools that want it quoted.
 A TOML `true` or `false` stays a bool, for YAML and TOML fields that refuse the
 string; other formats reject it.

@@ -47,6 +47,8 @@ pub enum Notation {
     K9s,
     /// seeek: `ctrl-u`, `G`, `space`; no alt.
     Seeek,
+    /// sofka: `ctrl-u`, `alt-d`, `G`, `space`, `pagedown`.
+    Sofka,
     /// The tool spells keys as the reference does.
     Vim,
 }
@@ -63,6 +65,7 @@ impl Notation {
             Notation::Plus => plus(key),
             Notation::K9s => k9s(key),
             Notation::Seeek => seeek(key),
+            Notation::Sofka => sofka(key),
             Notation::Vim => Some(key.to_owned()),
         }
     }
@@ -332,9 +335,78 @@ fn seeek(key: &str) -> Option<String> {
     Some(name.to_owned())
 }
 
+/// sofka is case-sensitive outside ctrl, so `G` stays `G`.
+fn sofka(key: &str) -> Option<String> {
+    if key.chars().count() == 1 {
+        return match key.chars().next()? {
+            ' ' => Some("space".to_owned()),
+            ch if ch.is_control() => None,
+            _ => Some(key.to_owned()),
+        };
+    }
+    let inner = key.strip_prefix('<')?.strip_suffix('>')?;
+    if let Some((m, ch)) = inner.split_once('-')
+        && ch.chars().count() == 1
+        && !ch.chars().any(char::is_control)
+    {
+        let (modifier, ch) = match m.to_lowercase().as_str() {
+            "c" => ("ctrl", ch.to_lowercase()),
+            "a" | "m" => ("alt", ch.to_owned()),
+            _ => return None,
+        };
+        let ch = if ch == " " { "space" } else { &ch };
+        return Some(format!("{modifier}-{ch}"));
+    }
+    let inner = inner.to_lowercase();
+    if inner
+        .strip_prefix('f')
+        .and_then(|n| n.parse::<u8>().ok())
+        .is_some_and(|n| (1..=24).contains(&n))
+    {
+        return Some(inner);
+    }
+    let name = match inner.as_str() {
+        "cr" | "enter" | "return" => "enter",
+        "bs" | "backspace" => "backspace",
+        "del" | "delete" => "delete",
+        "pageup" | "pgup" => "pageup",
+        "pagedown" | "pgdown" | "pgdn" => "pagedown",
+        "s-tab" => "backtab",
+        "esc" | "tab" | "space" | "up" | "down" | "left" | "right" | "home" | "end" | "insert" => {
+            &inner
+        }
+        _ => return None,
+    };
+    Some(name.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sofka_spells_keys_as_its_config_does() {
+        let sofka = |k| Notation::Sofka.convert(k);
+        assert_eq!(sofka("j").as_deref(), Some("j"));
+        assert_eq!(sofka("G").as_deref(), Some("G"));
+        assert_eq!(sofka("<Space>").as_deref(), Some("space"));
+        assert_eq!(sofka("<C-U>").as_deref(), Some("ctrl-u"));
+        assert_eq!(sofka("<A-D>").as_deref(), Some("alt-D"));
+        assert_eq!(sofka("<M-x>").as_deref(), Some("alt-x"));
+        assert_eq!(sofka("<PgDn>").as_deref(), Some("pagedown"));
+        assert_eq!(sofka("<S-Tab>").as_deref(), Some("backtab"));
+        assert_eq!(sofka("<CR>").as_deref(), Some("enter"));
+        assert_eq!(sofka("<F12>").as_deref(), Some("f12"));
+    }
+
+    #[test]
+    fn sofka_refuses_what_it_cannot_parse() {
+        let sofka = |k| Notation::Sofka.convert(k);
+        assert_eq!(sofka("<S-x>"), None);
+        assert_eq!(sofka("<C-S-x>"), None);
+        assert_eq!(sofka("<F25>"), None);
+        assert_eq!(sofka("\t"), None);
+    }
 
     #[test]
     fn seeek_spells_keys_as_its_config_does() {

@@ -265,6 +265,7 @@ mod tests {
             key_notation: Some(Notation::Angle),
             paths,
             keys: BTreeMap::from([("a.b".into(), "down".into())]),
+            keep: BTreeMap::new(),
             theme: BTreeMap::new(),
             template: None,
             key_line: None,

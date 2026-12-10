@@ -1,0 +1,55 @@
+# My sofka config
+default_namespace = "kube-system"
+
+[skin]
+background = true # keep
+name = "catppuccin-frappe"
+
+[keys.table]
+wide = "W"
+exit = "q"
+filter = "/"
+delete = "alt-d"
+
+[keys.contexts]
+filter = "/"
+
+[keys.detail]
+copy_lines = "y"
+filter = "/"
+left = ["h", "left"]
+right = ["l", "right"]
+
+[keys.diff]
+copy_lines = "y"
+filter = "/"
+left = ["h", "left"]
+right = ["l", "right"]
+
+[keys.events]
+copy_lines = "y"
+filter = "/"
+left = ["h", "left"]
+right = ["l", "right"]
+
+[keys.help]
+filter = "/"
+
+[keys.logs]
+copy_lines = "y"
+filter = "/"
+left = ["h", "left"]
+right = ["l", "right"]
+
+[keys.navigation]
+down = ["j", "down"]
+first = ["g", "home"]
+half_page_down = "ctrl-d"
+half_page_up = "ctrl-u"
+help = "?"
+last = ["G", "end"]
+up = ["k", "up"]
+
+[keys.rbac]
+left = ["h", "left"]
+right = ["l", "right"]

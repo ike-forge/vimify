@@ -96,7 +96,7 @@ if you also edit them outside vimify.
 
 ## Supported tools
 
-lazygit, yazi, gitui, lfk, lazysql, less, stu, seeek, lazydocker, btop, alacritty
+lazygit, yazi, gitui, lfk, sofka, lazysql, less, stu, seeek, lazydocker, btop, alacritty
 (also Alacritty on Windows, from WSL), kitty, bat, k9s, lazydb, wingmux and nvim, from
 most to least covered. Coverage varies with what each tool lets you configure: see
 [support.md](support.md).

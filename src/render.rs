@@ -33,6 +33,15 @@ pub fn render(
                 line.replace("{key}", &converted)
                     .replace("{setting}", setting),
             ),
+            (Some(converted), None) if target.keep.contains_key(setting) => {
+                let mut keys = vec![converted];
+                for kept in &target.keep[setting] {
+                    if !keys.contains(kept) {
+                        keys.push(kept.clone());
+                    }
+                }
+                values.push((setting.clone(), Value::List(keys)));
+            }
             (Some(converted), None) if notation.is_some_and(Notation::is_list) => {
                 values.push((setting.clone(), Value::List(vec![converted])));
             }
@@ -151,6 +160,29 @@ mod tests {
         assert_eq!(
             out.values,
             [("a.b".into(), Value::List(vec!["shift-g".into()]))]
+        );
+    }
+
+    #[test]
+    fn kept_keys_follow_the_mapped_one_once() {
+        let mut reference = Reference::default();
+        reference.keys.insert("down".into(), "<Down>".into());
+        reference.keys.insert("up".into(), "<C-p>".into());
+        let text = format!(
+            "{TARGET}[target.keys]\na = \"down\"\nb = \"up\"\n[target.keep]\na = [\"<down>\", \"<pagedown>\"]\nb = [\"<up>\"]\n"
+        );
+
+        let out = render_port(&text, &reference);
+
+        assert_eq!(
+            out.values,
+            [
+                (
+                    "a".into(),
+                    Value::List(vec!["<down>".into(), "<pagedown>".into()])
+                ),
+                ("b".into(), Value::List(vec!["<c-p>".into(), "<up>".into()])),
+            ]
         );
     }
 

@@ -1,0 +1,119 @@
+schema = 1
+version = "0.1.0"
+binaries = ["sofka"]
+versions = ">=0.32"
+
+notes = "vimify writes conf.d/vimify.toml, which wins over config.toml; a cluster or context override wins over it. Mapped keys sit beside the arrows, Home and End. left, right and yank cover the YAML, describe, events and logs views; y in tables still shows YAML. delete is not mapped: d describes, and delete moves from ctrl-d to alt-d for half pages. quit leaves the table; q still closes other views. A key sofka already uses in a view makes it reject the whole keymap; :config names the conflict. Every vimify theme is built into sofka, which does not take the accent."
+
+# A drop-in, not config.toml: sofka refuses two base configs, so a TOML file beside a
+# user's config.yaml would cost them their whole config.
+[[target]]
+format = "toml"
+strategy = "edit"
+key_notation = "sofka"
+paths = [
+  "$SOFKA_CONFIG_DIR/conf.d/vimify.toml",
+  "$XDG_CONFIG_HOME/sofka/conf.d/vimify.toml",
+]
+
+# Shared navigation reaches every view but text input; filter, copy and scrolling are per view.
+[target.keys]
+"keys.navigation.up" = "up"
+"keys.navigation.down" = "down"
+"keys.navigation.first" = "top"
+"keys.navigation.last" = "bottom"
+"keys.navigation.half_page_up" = "page_up"
+"keys.navigation.half_page_down" = "page_down"
+"keys.navigation.help" = "help"
+"keys.table.exit" = "quit"
+"keys.detail.left" = "left"
+"keys.diff.left" = "left"
+"keys.events.left" = "left"
+"keys.logs.left" = "left"
+"keys.rbac.left" = "left"
+"keys.detail.right" = "right"
+"keys.diff.right" = "right"
+"keys.events.right" = "right"
+"keys.logs.right" = "right"
+"keys.rbac.right" = "right"
+"keys.contexts.filter" = "search"
+"keys.detail.filter" = "search"
+"keys.diff.filter" = "search"
+"keys.events.filter" = "search"
+"keys.help.filter" = "search"
+"keys.logs.filter" = "search"
+"keys.table.filter" = "search"
+"keys.detail.copy_lines" = "yank"
+"keys.diff.copy_lines" = "yank"
+"keys.events.copy_lines" = "yank"
+"keys.logs.copy_lines" = "yank"
+
+# A value replaces sofka's list, so its own keys are written back.
+[target.keep]
+"keys.navigation.up" = ["up"]
+"keys.navigation.down" = ["down"]
+"keys.navigation.first" = ["home"]
+"keys.navigation.last" = ["end"]
+"keys.detail.left" = ["left"]
+"keys.diff.left" = ["left"]
+"keys.events.left" = ["left"]
+"keys.logs.left" = ["left"]
+"keys.rbac.left" = ["left"]
+"keys.detail.right" = ["right"]
+"keys.diff.right" = ["right"]
+"keys.events.right" = ["right"]
+"keys.logs.right" = ["right"]
+"keys.rbac.right" = ["right"]
+
+[target.theme]
+# ctrl-d is delete in tables, which conflicts with half_page_down.
+"keys.table.delete" = "alt-d"
+"skin.colors.rosewater" = "{special}"
+"skin.colors.flamingo" = "{special}"
+"skin.colors.pink" = "{special}"
+"skin.colors.mauve" = "{special}"
+"skin.colors.red" = "{error}"
+"skin.colors.maroon" = "{error}"
+"skin.colors.peach" = "{warning}"
+"skin.colors.yellow" = "{warning}"
+"skin.colors.green" = "{success}"
+"skin.colors.teal" = "{info}"
+"skin.colors.sky" = "{info}"
+"skin.colors.sapphire" = "{info}"
+"skin.colors.blue" = "{accent}"
+"skin.colors.lavender" = "{accent}"
+"skin.colors.text" = "{text}"
+"skin.colors.subtext1" = "{text}"
+"skin.colors.subtext0" = "{muted}"
+"skin.colors.overlay1" = "{muted}"
+"skin.colors.overlay0" = "{muted}"
+"skin.colors.surface2" = "{border}"
+"skin.colors.surface1" = "{border}"
+"skin.colors.surface0" = "{selection}"
+"skin.colors.base" = "{base}"
+"skin.colors.mantle" = "{surface}"
+"skin.colors.crust" = "{surface}"
+
+[target.builtin.catppuccin-latte]
+"skin.name" = "catppuccin-latte"
+"keys.table.delete" = "alt-d"
+
+[target.builtin.catppuccin-frappe]
+"skin.name" = "catppuccin-frappe"
+"keys.table.delete" = "alt-d"
+
+[target.builtin.catppuccin-macchiato]
+"skin.name" = "catppuccin-macchiato"
+"keys.table.delete" = "alt-d"
+
+[target.builtin.catppuccin-mocha]
+"skin.name" = "catppuccin-mocha"
+"keys.table.delete" = "alt-d"
+
+[target.builtin.solarized-light]
+"skin.name" = "solarized-light"
+"keys.table.delete" = "alt-d"
+
+[target.builtin.solarized-dark]
+"skin.name" = "solarized-dark"
+"keys.table.delete" = "alt-d"

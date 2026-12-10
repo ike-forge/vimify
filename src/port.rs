@@ -152,6 +152,10 @@ pub struct Target {
     /// Dotted tool setting → action.
     #[serde(default)]
     pub keys: BTreeMap<String, String>,
+    /// Dotted tool setting → the tool's own keys, in its notation, kept after the
+    /// mapped one, for a setting that takes a list of alternates.
+    #[serde(default)]
+    pub keep: BTreeMap<String, Vec<String>>,
     /// Dotted tool setting → text with `{role}` placeholders, or a list of them.
     #[serde(default)]
     pub theme: BTreeMap<String, ThemeValue>,
@@ -452,6 +456,12 @@ fn validate_target(target: &Target) -> Result<()> {
     }
     if !target.keys.is_empty() && target.key_notation.is_none() {
         bail!("keys need a key_notation");
+    }
+    if let Some(setting) = target.keep.keys().find(|s| !target.keys.contains_key(*s)) {
+        bail!("kept keys for {setting}, which maps no action");
+    }
+    if !target.keep.is_empty() && target.strategy != Strategy::Edit {
+        bail!("kept keys need an edit target");
     }
     let templated = matches!(target.strategy, Strategy::Block | Strategy::File);
     if target.template.is_some() != templated {
@@ -770,6 +780,13 @@ mod tests {
         let text = format!("{text}template = \"a\"\n[target.keys]\nb = \"up\"\n");
         let err = parse("x", &text).unwrap_err();
         assert!(format!("{err:#}").contains("key_line"));
+    }
+
+    #[test]
+    fn kept_keys_need_a_mapped_setting() {
+        let text = format!("{YAML}[target.keys]\na = \"up\"\n[target.keep]\nb = [\"<up>\"]\n");
+        let err = parse("x", &text).unwrap_err();
+        assert!(format!("{err:#}").contains("maps no action"));
     }
 
     #[test]

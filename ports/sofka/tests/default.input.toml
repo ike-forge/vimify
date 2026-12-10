@@ -1,0 +1,8 @@
+# My sofka config
+default_namespace = "kube-system"
+
+[skin]
+background = true # keep
+
+[keys.table]
+wide = "W"
