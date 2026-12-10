@@ -45,6 +45,8 @@ pub enum Notation {
     Plus,
     /// k9s: its own names for letters, digits, `?`, `/` and space, else tcell's.
     K9s,
+    /// seeek: `ctrl-u`, `G`, `space`; no alt.
+    Seeek,
     /// The tool spells keys as the reference does.
     Vim,
 }
@@ -60,6 +62,7 @@ impl Notation {
             Notation::Lesskey => lesskey(key),
             Notation::Plus => plus(key),
             Notation::K9s => k9s(key),
+            Notation::Seeek => seeek(key),
             Notation::Vim => Some(key.to_owned()),
         }
     }
@@ -294,9 +297,66 @@ fn stu(key: &str) -> Option<String> {
     Some(name.to_owned())
 }
 
+/// seeek ignores ctrl with these letters: the terminal owns them or sends them as
+/// another key.
+const SEEEK_RESERVED: &[char] = &['a', 'b', 's', 'q', 'z', 'i', 'm', 'h', 'j'];
+
+/// seeek lowercases ctrl keys and reads no alt.
+fn seeek(key: &str) -> Option<String> {
+    if key.chars().count() == 1 {
+        return match key.chars().next()? {
+            ' ' => Some("space".to_owned()),
+            ch if ch.is_control() => None,
+            _ => Some(key.to_owned()),
+        };
+    }
+    let inner = key.strip_prefix('<')?.strip_suffix('>')?.to_lowercase();
+    if let Some(("c", ch)) = inner.split_once('-') {
+        let mut chars = ch.chars();
+        return match (chars.next(), chars.next()) {
+            (Some(ch @ 'a'..='z'), None) if !SEEEK_RESERVED.contains(&ch) => {
+                Some(format!("ctrl-{ch}"))
+            }
+            _ => None,
+        };
+    }
+    let name = match inner.as_str() {
+        "cr" | "enter" | "return" => "enter",
+        "bs" | "backspace" => "backspace",
+        "del" | "delete" => "delete",
+        "pageup" | "pgup" => "pageup",
+        "pagedown" | "pgdown" | "pgdn" => "pagedown",
+        "esc" | "tab" | "space" | "up" | "down" | "left" | "right" | "home" | "end" => &inner,
+        _ => return None,
+    };
+    Some(name.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn seeek_spells_keys_as_its_config_does() {
+        let seeek = |k| Notation::Seeek.convert(k);
+        assert_eq!(seeek("y").as_deref(), Some("y"));
+        assert_eq!(seeek("G").as_deref(), Some("G"));
+        assert_eq!(seeek("<Space>").as_deref(), Some("space"));
+        assert_eq!(seeek("<C-y>").as_deref(), Some("ctrl-y"));
+        assert_eq!(seeek("<C-Y>").as_deref(), Some("ctrl-y"));
+        assert_eq!(seeek("<PageDown>").as_deref(), Some("pagedown"));
+        assert_eq!(seeek("<CR>").as_deref(), Some("enter"));
+    }
+
+    #[test]
+    fn seeek_refuses_alt_and_ctrl_keys_it_ignores() {
+        let seeek = |k| Notation::Seeek.convert(k);
+        assert_eq!(seeek("<A-x>"), None);
+        assert_eq!(seeek("<C-h>"), None);
+        assert_eq!(seeek("<C-1>"), None);
+        assert_eq!(seeek("<Insert>"), None);
+        assert_eq!(seeek("<F5>"), None);
+    }
 
     fn stu(key: &str) -> Option<String> {
         Notation::Stu.convert(key)

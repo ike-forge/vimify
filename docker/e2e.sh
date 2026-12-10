@@ -63,7 +63,7 @@ reset() {
   rm -rf ~/.config/lazygit ~/.config/lazydocker ~/.config/lfk ~/.config/lazysql \
     ~/.config/bat ~/.config/btop ~/.config/k9s ~/.config/yazi ~/.stu ~/.config/lesskey ~/.config/gitui \
     ~/.config/vimify ~/.local/state/vimify ~/.cache/vimify \
-    ~/.config/kitty ~/.config/alacritty ~/.config/lazydb ~/.config/wingmux \
+    ~/.config/kitty ~/.config/alacritty ~/.config/lazydb ~/.config/wingmux ~/.config/seeek \
     ~/.config/nvim ~/.local/share/nvim ~/.cache/nvim
   mkdir -p ~/.config/lazysql
   cp /tmp/lazysql.seed "$LAZYSQL"
@@ -426,6 +426,7 @@ test_versions_are_detected_and_shown() {
   on_screen 'btop .*1\.3\.2 .*supported'
   on_screen 'gitui .*0\.28\.1 .*supported'
   on_screen 'stu .*0\.7\.6 .*supported'
+  on_screen 'seeek .*0\.1\.1 .*supported'
   on_screen 'less .*supported'
   on_screen 'kitty .*0\.41\.1 .*supported'
   on_screen 'alacritty .*0\.15\.1 .*supported'
@@ -770,6 +771,31 @@ test_stu_honours_what_vimify_wrote() {
   kill "$s3"
   revert
   absent ~/.stu/keybindings.toml
+}
+
+# seeek notes a key it rejects and keeps its default, so the status bar proves the remap.
+test_seeek_honours_what_vimify_wrote() {
+  reset
+  mkdir -p ~/.config/vimify
+  printf '[keys]\nyank = "<C-y>"\n' >"$REFERENCE"
+  apply
+  in_file ~/.config/seeek/config.toml 'yank = "ctrl-y"'
+  in_file ~/.config/seeek/config.toml 'theme = "catppuccin-frappe"'
+  close
+  python3 /usr/local/bin/sandbox-fake-s3 9556 &
+  local s3=$!
+  tmux -u new-session -d -s app -x 150 -y 40 \
+    "$TRUECOLOR seeek --endpoint http://127.0.0.1:9556 --anonymous; sleep 60"
+  wait_for '1/2' || { kill "$s3"; return; }
+  on_screen 'ctrl-y copy URI'
+  screen -e | grep -aq "$BASE_BG" || fail 'base background not on screen'
+  # seeek's own keys survive.
+  tmux -u send-keys -t app j
+  wait_for '2/2'
+  close
+  kill "$s3"
+  revert
+  absent ~/.config/seeek/config.toml
 }
 
 test_k9s_loads_the_skin() {

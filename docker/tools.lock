@@ -20,3 +20,5 @@ amd64 f9f5601dbb595bc90113b536443bb3603c62d53ed24001cc2ef98419cb61f197 https://g
 arm64 28e7f3dcc3c3888a77503ec206ec405c72cc653189aeae2bca052139a72cfc79 https://github.com/ike-forge/lazydb/releases/download/v0.4.0/ld-app-aarch64-unknown-linux-gnu.tar.xz lazydb
 amd64 0a7e61f8e16658dd493d680300ce70ed3c6de14a0bf3a000f18a02b2ea832b61 https://github.com/ike-forge/wingmux/releases/download/v0.4.0/wingmux-x86_64-unknown-linux-gnu.tar.xz wingmux
 arm64 da19d0c6f853df1c5957f5fd796c5d49a4f722be11231bbd77965f699eb9dbff https://github.com/ike-forge/wingmux/releases/download/v0.4.0/wingmux-aarch64-unknown-linux-gnu.tar.xz wingmux
+amd64 65220a58a5e403a90bddc3eebccbe57ff71072f2045e50e1810ea03a7cda6f4e https://github.com/ike-forge/seeek/releases/download/v0.1.1/seeek-x86_64-unknown-linux-gnu.tar.xz seeek
+arm64 8884ca886efc41db3ce0395ea1c5b96f15619e0420c5de3945929fa18ece1da2 https://github.com/ike-forge/seeek/releases/download/v0.1.1/seeek-aarch64-unknown-linux-gnu.tar.xz seeek

@@ -1,0 +1,63 @@
+schema = 1
+version = "0.1.0"
+binaries = ["seeek"]
+versions = ">=0.1"
+
+notes = "Only yank is remappable: seeek fixes its motions, filter, help and quit to h, j, k, l, g, G, ctrl-u, ctrl-d, /, ? and q. seeek cannot delete. Every vimify theme is built into seeek, which does not take the accent. A theme in .seeek.toml, SEEEK_THEME or --theme wins, and $SEEEK_CONFIG replaces the file vimify writes."
+
+[[target]]
+format = "toml"
+strategy = "edit"
+key_notation = "seeek"
+paths = ["$XDG_CONFIG_HOME/seeek/config.toml"]
+
+# A remap replaces seeek's key for the action.
+[target.keys]
+"keys.yank" = "yank"
+
+# For a vimify theme seeek lacks; every current one is built in.
+[target.theme]
+theme = "vimify"
+"themes.vimify.background" = "{base}"
+"themes.vimify.selection" = "{selection}"
+"themes.vimify.marked_bg" = "{surface}"
+"themes.vimify.match_bg" = "{selection}"
+"themes.vimify.border" = "{border}"
+"themes.vimify.border_focused" = "{accent}"
+"themes.vimify.text" = "{text}"
+"themes.vimify.text_dim" = "{text}"
+"themes.vimify.text_faint" = "{muted}"
+"themes.vimify.accent" = "{accent}"
+"themes.vimify.shortcut" = "{warning}"
+"themes.vimify.success" = "{success}"
+"themes.vimify.warning" = "{warning}"
+"themes.vimify.error" = "{error}"
+"themes.vimify.info" = "{info}"
+"themes.vimify.bucket" = "{warning}"
+"themes.vimify.prefix" = "{accent}"
+"themes.vimify.object" = "{text}"
+"themes.vimify.keyword" = "{special}"
+"themes.vimify.string" = "{success}"
+"themes.vimify.number" = "{warning}"
+"themes.vimify.comment" = "{muted}"
+"themes.vimify.function" = "{info}"
+"themes.vimify.heading" = "{special}"
+"themes.vimify.link" = "{info}"
+
+[target.builtin.catppuccin-latte]
+theme = "catppuccin-latte"
+
+[target.builtin.catppuccin-frappe]
+theme = "catppuccin-frappe"
+
+[target.builtin.catppuccin-macchiato]
+theme = "catppuccin-macchiato"
+
+[target.builtin.catppuccin-mocha]
+theme = "catppuccin-mocha"
+
+[target.builtin.solarized-light]
+theme = "solarized-light"
+
+[target.builtin.solarized-dark]
+theme = "solarized-dark"

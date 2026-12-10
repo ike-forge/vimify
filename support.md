@@ -16,6 +16,7 @@ blank: the tool has no such action
 | lazysql    | ≥ 0.7    |  ❌  |  ✅  |  ✅  |  ❌   |  ✅  |   ✅   |  ✅  |  ✅   |
 | less       | ≥ 582    |  ✅  |  ✅  |  ✅  |  ✅   |      |        |  ✅  |  ❌   |
 | stu        | ≥ 0.7    |  🟡  |  ✅  |  ✅  |  🟡   |  ✅  |        |  ❌  |  ➖   |
+| seeek      | ≥ 0.1    |  ➖  |  ➖  |  ➖  |  ➖   |  ✅  |        |  ➖  |  ✅   |
 | lazydocker | ≥ 0.25   |  ➖  |  ➖  |  ➖  |  ➖   |      |   ➖   |  ➖  |  ✅   |
 | btop       | ≥ 1.3    |  ➖  |  ➖  |  ➖  |  ➖   |      |        |  ➖  |  ✅   |
 | alacritty  | ≥ 0.13   |  ❌  |  ❌  |  ❌  |  ❌   |  ❌  |        |      |  ✅   |
@@ -36,6 +37,7 @@ blank: the tool has no such action
 | lazysql    | ✅  |   ✅   |   🟡    |    🟡     |   ✅   |  ✅  |
 | less       | ✅  |   ✅   |   ✅    |    ✅     |   ✅   |  ❌  |
 | stu        | ✅  |   ✅   |   ✅    |    ✅     |   ✅   |  ✅  |
+| seeek      | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | lazydocker | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | btop       | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | alacritty  | ❌  |   ❌   |   ❌    |    ❌     |   ❌   |      |
@@ -74,6 +76,11 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
   stu's key, so copy details moves off r and pages off ctrl+f and ctrl+b. stu cannot
   delete. quit is not mapped: stu quits on that key even while typing a filter.
   Colours are built in.
+- **seeek**: only yank is remappable; seeek fixes its motions, filter, help and quit
+  to h, j, k, l, g, G, ctrl-u, ctrl-d, /, ? and q, which are already vim's. seeek
+  cannot delete. Every vimify theme is built into seeek, which does not take the
+  accent. A theme in `.seeek.toml`, `SEEEK_THEME` or `--theme` wins, and
+  `$SEEEK_CONFIG` replaces the file vimify writes.
 - **btop**: keys are btop's vim mode, hardcoded to h, j, k and l. Rebinding them in
   the reference has no effect. btop rewrites `btop.conf` on exit and drops comments.
 - **lfk**: quit, top, bottom and paging stay on q, g, G, ctrl+u and ctrl+d, which lfk
@@ -124,6 +131,7 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 | gitui      | `gitui/key_bindings.ron`, `gitui/theme.ron` (whole file)      |
 | lazysql    | `lazysql/config.toml`                                         |
 | stu        | `~/.stu/keybindings.toml`                                     |
+| seeek      | `seeek/config.toml`                                           |
 | btop       | `btop/btop.conf`, `btop/themes/vimify.theme`                  |
 | lfk        | `lfk/config.yaml`                                             |
 | k9s        | `k9s/config.yaml`, `k9s/skins/vimify.yaml`, `k9s/hotkeys.yaml` |

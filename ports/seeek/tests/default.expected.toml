@@ -1,0 +1,15 @@
+# seeek. Uncomment a line to change it.
+
+# a built-in or [themes.*] name; ctrl-t lists them
+# theme = "seek-dark"
+
+# capture the mouse; hold Shift to select text
+mouse = false
+theme = "catppuccin-frappe"
+
+[connections.minio]
+endpoint = "http://localhost:9000" # local only
+
+[keys]
+download = "W"
+yank = "y"
