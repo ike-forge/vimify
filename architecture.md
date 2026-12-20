@@ -29,13 +29,15 @@ scan ──▶ main ──▶ plan ──▶ confirm ──▶ execute ──▶
 
 1. **scan:** walk scan dirs, match binaries against port `binaries`. One progress
    tick per dir. Runs on a worker thread, events over a channel to the UI loop.
-2. **main:** `Reset config to defaults` and `Apply config`, then the config (theme
-   and keys), then the tools. Config edits, the reset included, stay unsaved until
+2. **main:** the buttons `a Apply config`, `r Reset config to defaults` and
+   `q Quit without saving`, then the config (theme and keys), then the tools.
+   Every screen shows its actions as buttons run by their key, never by the
+   cursor. Config edits, the reset included, stay unsaved until
    confirm; quitting discards them. Saving removes defaulted settings from the file,
    so later default changes reach the user, and an accent the new theme lacks.
    The tools are a choice between `apply everywhere` and `select manually`,
-   `select none`, then detected tools with their support. Enter on `Apply config`
-   goes to confirm. `apply everywhere` checks every supported tool and greys out
+   `select none`, then detected tools with their support. `a` goes to confirm.
+   `apply everywhere` checks every supported tool and greys out
    the rows below the choice, which then do nothing. `select manually` keeps the
    checks and makes them editable. `apply everywhere` starts selected on a first
    run and with `tools = "all"`; otherwise `select manually` starts with the

@@ -36,8 +36,9 @@ vimify rollback   # take vimify's keys back out of selected tools
 
 ![The config and tool list after the scan](docs/img/select.png)
 
-Config edits are saved only when you confirm applying; quitting discards them. Tab
-jumps between the buttons, the config and the tools.
+Config edits are saved only when you confirm applying; quitting discards them.
+Each screen's actions are buttons run by their key (`a` apply, `y` confirm);
+j/k move through the list and Tab jumps between the config and the tools.
 
 From the tool list you can install or revert vimify's config per tool, or for
 all supported tools at once, now and later (recommended). `rollback` lists only

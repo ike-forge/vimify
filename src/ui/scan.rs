@@ -2,11 +2,11 @@ use std::path::PathBuf;
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout};
-use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Gauge, List, ListItem};
 
 use super::theme::{self, Themed};
+use super::{Button, header};
 use crate::paths;
 use crate::scan::{Detection, Event};
 
@@ -54,19 +54,16 @@ impl ScanScreen {
     }
 
     pub fn render(&self, frame: &mut Frame) {
-        let [title, gauge, list, footer] = Layout::vertical([
-            Constraint::Length(2),
+        let body = header(frame, "scan", &[Button('q', "Quit")]);
+        let [gauge, _, list] = Layout::vertical([
+            Constraint::Length(1),
             Constraint::Length(1),
             Constraint::Fill(1),
-            Constraint::Length(1),
         ])
-        .margin(1)
-        .areas(frame.area());
+        .areas(body);
 
-        frame.render_widget(Line::from(vec!["vimify".bold(), " scan".into()]), title);
         frame.render_widget(self.gauge(), gauge);
         frame.render_widget(self.list(), list);
-        frame.render_widget(Line::from("q quit").muted(), footer);
     }
 
     fn gauge(&self) -> Gauge<'_> {

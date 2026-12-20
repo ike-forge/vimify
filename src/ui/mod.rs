@@ -12,7 +12,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use ratatui::style::Style;
+use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{HighlightSpacing, List, ListItem};
 use ratatui::{DefaultTerminal, Frame};
@@ -260,6 +261,44 @@ fn next_key() -> Result<Option<KeyEvent>> {
 
 fn is_ctrl_c(key: &KeyEvent) -> bool {
     key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL)
+}
+
+/// A screen's action, run by its key from anywhere on the screen.
+struct Button(char, &'static str);
+
+/// The title, then the screen's buttons; returns the area below them.
+fn header(frame: &mut Frame, screen: &str, buttons: &[Button]) -> Rect {
+    let [title, bar, body] = Layout::vertical([
+        Constraint::Length(2),
+        Constraint::Length(2),
+        Constraint::Fill(1),
+    ])
+    .margin(1)
+    .areas(frame.area());
+    let mut name = vec!["vimify".bold()];
+    if !screen.is_empty() {
+        name.push(format!(" {screen}").into());
+    }
+    frame.render_widget(Line::from(name), title);
+    let spans = buttons
+        .iter()
+        .enumerate()
+        .flat_map(|(i, Button(key, label))| {
+            let gap = (i > 0).then(|| Span::from("  "));
+            gap.into_iter().chain([
+                format!(" {key} ").button().bold(),
+                format!(" {label} ").raised(),
+            ])
+        });
+    frame.render_widget(Line::from(spans.collect::<Vec<_>>()), bar);
+    body
+}
+
+/// A muted line of navigation keys at the bottom of `area`; returns the area above it.
+fn hint(frame: &mut Frame, area: Rect, text: &str) -> Rect {
+    let [body, footer] = Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(area);
+    frame.render_widget(Line::from(text.to_owned()).muted(), footer);
+    body
 }
 
 fn cursor_list(items: Vec<ListItem<'static>>) -> List<'static> {
