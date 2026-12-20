@@ -26,6 +26,8 @@ pub const DEFAULT_DIRS: &[&str] = &[
     "~/.nix-profile/bin",
     "/snap/bin",
     "/usr/bin",
+    // A macOS app's binary, put on PATH only inside the app's own shells.
+    "/Applications/Ghostty.app/Contents/MacOS",
     // Windows installs, under WSL. A program's own install dir has no shared bin.
     "$WIN_USERPROFILE/scoop/shims",
     "$WIN_PROGRAMDATA/chocolatey/bin",

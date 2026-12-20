@@ -1,0 +1,38 @@
+schema = 1
+version = "0.1.0"
+binaries = ["ghostty"]
+# 1.2 took the bundled themes' upstream names, "Catppuccin Frappe" for "catppuccin-frappe".
+versions = ">=1.2"
+
+notes = "Theme only: Ghostty has no modal keys, so binding a plain j would stop it being typed. Every vimify theme is one Ghostty ships, which does not take the accent. Colours set beside the theme still win, as does a theme in a config file Ghostty loads later."
+
+[[target]]
+format = "lines"
+strategy = "edit"
+# Ghostty loads all of them, the Application Support ones last, on macOS only.
+paths = [
+  "$XDG_CONFIG_HOME/ghostty/config.ghostty",
+  "$XDG_CONFIG_HOME/ghostty/config",
+  "~/Library/Application Support/com.mitchellh.ghostty/config.ghostty",
+  "~/Library/Application Support/com.mitchellh.ghostty/config",
+]
+
+# No palette version: its 16 colours are repeated palette lines, which the lines editor
+# cannot tell apart. Every vimify theme is built in.
+[target.builtin.catppuccin-latte]
+theme = "Catppuccin Latte"
+
+[target.builtin.catppuccin-frappe]
+theme = "Catppuccin Frappe"
+
+[target.builtin.catppuccin-macchiato]
+theme = "Catppuccin Macchiato"
+
+[target.builtin.catppuccin-mocha]
+theme = "Catppuccin Mocha"
+
+[target.builtin.solarized-dark]
+theme = "iTerm2 Solarized Dark"
+
+[target.builtin.solarized-light]
+theme = "iTerm2 Solarized Light"

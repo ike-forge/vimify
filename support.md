@@ -23,6 +23,7 @@ blank: the tool has no such action
 | alacritty  | ≥ 0.13   |  ❌  |  ❌  |  ❌  |  ❌   |  ❌  |        |      |  ✅   |
 | alacritty-windows | ≥ 0.13 | ❌ | ❌ | ❌ | ❌ | ❌ |      |      |  ✅   |
 | kitty      | ≥ 0.41   |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |        |  ➖  |  ✅   |
+| ghostty    | ≥ 1.2    |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |        |  ➖  |  ✅   |
 | bat        | ≥ 0.25   |  ➖  |  ➖  |  ➖  |  ➖   |      |        |  ➖  |  ✅   |
 | k9s        | ≥ 0.40   |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ✅  |  ✅   |
 | lazydb     | ≥ 0.1    |  ➖  |  ➖  |  ➖  |  ➖   |  ➖  |   ➖   |  ➖  |  ✅   |
@@ -45,6 +46,7 @@ blank: the tool has no such action
 | alacritty  | ❌  |   ❌   |   ❌    |    ❌     |   ❌   |      |
 | alacritty-windows | ❌ | ❌ | ❌ | ❌ | ❌ |      |
 | kitty      | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
+| ghostty    | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | bat        | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | k9s        | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
 | lazydb     | ➖  |   ➖   |   ➖    |    ➖     |   ➖   |  ➖  |
@@ -112,6 +114,10 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
   themes draw with. kitty has no modal keys, so binding a plain j would stop it being
   typed. Scrollback opens in less, which the less port rebinds. A theme chosen later
   with `kitty +kitten themes` lands after the vimify block and wins.
+- **ghostty**: theme only, through Ghostty's own `theme` setting; as for kitty, no modal
+  keys. Every vimify theme is built into Ghostty, which does not take the accent.
+  Colours set beside the theme win, as does a theme in a file Ghostty loads later
+  (the Application Support config on macOS, a `config-file` include).
 - **bat**: no keybindings; output longer than a screen pages through less, so its keys
   are less's: j, k and q, and sideways scrolling. The less port rebinds them. The
   theme is written as `vimify` and selected; vimify rebuilds bat's cache after apply
@@ -151,6 +157,7 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 | lazydocker | `lazydocker/config.yml`                                       |
 | bat        | `bat/config`, `bat/themes/vimify.tmTheme`                     |
 | kitty      | `kitty/kitty.conf` (marked block)                             |
+| ghostty    | `ghostty/config.ghostty`, or `ghostty/config`, `~/Library/Application Support/com.mitchellh.ghostty/config.ghostty`, `.../config` if it exists |
 | lazydb     | `lazydb/config.toml`                                          |
 | wingmux    | `wingmux/config.toml`, `wingmux/themes/vimify.toml` (non-Catppuccin themes) |
 | nvim       | `nvim/after/plugin/vimify-load.lua`, `nvim/colors/vimify.lua`, `nvim/colors/vimify-palette.vim`, `nvim/lua/plugins/vimify-lazyvim.lua` |

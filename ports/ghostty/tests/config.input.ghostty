@@ -1,0 +1,5 @@
+# Mine, kept as is.
+font-size = 13
+theme = Dracula
+keybind = cmd+t=unbind
+window-padding-x = 0
