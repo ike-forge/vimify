@@ -8,6 +8,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{List, ListItem, Paragraph, Wrap};
 
 use super::theme::{self, Themed};
+use super::{Button, header};
 use crate::paths;
 use crate::plan::{Action, Op};
 use crate::reference::{Reference, Tools};
@@ -36,16 +37,22 @@ impl ConfirmScreen {
 
     pub fn render(&self, frame: &mut Frame) {
         let legend_lines = self.legend();
-        let [title, warning, list, legend, tools, footer] = Layout::vertical([
-            Constraint::Length(2),
+        let body = header(
+            frame,
+            "confirm",
+            &[
+                Button('y', "Confirm"),
+                Button('n', "Back"),
+                Button('q', "Quit without saving"),
+            ],
+        );
+        let [warning, list, legend, tools] = Layout::vertical([
             Constraint::Length(3),
             Constraint::Fill(1),
             Constraint::Length(legend_lines.len() as u16 + 1),
-            Constraint::Length(self.changes.len().min(1) as u16 + 2),
-            Constraint::Length(1),
+            Constraint::Length(self.changes.len().min(1) as u16 + 1),
         ])
-        .margin(1)
-        .areas(frame.area());
+        .areas(body);
 
         let mut warning_text = if self.ops.iter().any(|op| op.action.writes()) {
             vec![Line::from(
@@ -71,7 +78,6 @@ impl ConfirmScreen {
             Tools::Only(list) => list.join(", "),
         };
 
-        frame.render_widget(Line::from(vec!["vimify".bold(), " confirm".into()]), title);
         frame.render_widget(
             Paragraph::new(warning_text).wrap(Wrap { trim: true }),
             warning,
@@ -87,7 +93,6 @@ impl ConfirmScreen {
             saved.push(Line::from(vec!["Config changes: ".muted(), changes]));
         }
         frame.render_widget(Paragraph::new(saved), tools);
-        frame.render_widget(Line::from("y confirm  n back  q quit").muted(), footer);
     }
 
     /// One line per action present, in first-seen order.
@@ -189,5 +194,6 @@ mod tests {
         let shown = draw(80, 20, |f| screen.render(f));
         assert!(shown.contains("Config changes: theme, down"), "{shown}");
         assert!(shown.contains("Nothing to apply"), "{shown}");
+        assert!(shown.contains(" y  Confirm "), "{shown}");
     }
 }

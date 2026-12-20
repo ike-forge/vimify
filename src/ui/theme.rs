@@ -93,7 +93,15 @@ pub trait Themed<'a, T>: Stylize<'a, T> + Sized {
     fn error(self) -> T {
         self.fg(current().error)
     }
-    /// A button or cursor block: base on accent.
+    /// A button's label, beside its key: text on surface.
+    fn raised(self) -> T
+    where
+        T: Stylize<'a, T>,
+    {
+        let t = current();
+        self.fg(t.text).bg(t.surface)
+    }
+    /// A button's key or cursor block: base on accent.
     fn button(self) -> T
     where
         T: Stylize<'a, T>,

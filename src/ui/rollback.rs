@@ -1,17 +1,15 @@
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
-use ratatui::layout::{Constraint, Layout};
-use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{ListItem, ListState};
 
 use super::theme::Themed;
-use super::{cursor_list, row};
+use super::{Button, cursor_list, header, hint, row};
 use crate::paths;
 use crate::state::State;
 
-/// Rows above the tools: `Revert changes`, `select all`, `select none`.
-const ACTIONS: usize = 3;
+/// Rows above the tools: `select all`, `select none`.
+const ACTIONS: usize = 2;
 
 struct Tool {
     name: String,
@@ -55,15 +53,14 @@ impl RollbackScreen {
     pub fn handle(&mut self, key: KeyCode) -> bool {
         let last = ACTIONS + self.tools.len() - 1;
         match key {
-            KeyCode::Enter if self.cursor == 0 => return true,
+            KeyCode::Char('r') => return true,
             KeyCode::Char('j') | KeyCode::Down => self.cursor = (self.cursor + 1).min(last),
             KeyCode::Char('k') | KeyCode::Up => self.cursor = self.cursor.saturating_sub(1),
             KeyCode::Char('g') | KeyCode::Home => self.cursor = 0,
             KeyCode::Char('G') | KeyCode::End => self.cursor = last,
             KeyCode::Char(' ') | KeyCode::Enter => match self.cursor {
-                0 => {}
-                1 => self.set_all(true),
-                2 => self.set_all(false),
+                0 => self.set_all(true),
+                1 => self.set_all(false),
                 i => self.tools[i - ACTIONS].checked ^= true,
             },
             _ => {}
@@ -78,19 +75,17 @@ impl RollbackScreen {
     }
 
     pub fn render(&self, frame: &mut Frame) {
-        let [title, list, footer] = Layout::vertical([
-            Constraint::Length(2),
-            Constraint::Fill(1),
-            Constraint::Length(1),
-        ])
-        .margin(1)
-        .areas(frame.area());
+        let body = header(
+            frame,
+            "rollback",
+            &[Button('r', "Revert marked"), Button('q', "Quit")],
+        );
+        let list = hint(frame, body, "j/k move  space mark for revert");
 
         let width = self.tools.iter().map(|t| t.name.len()).max().unwrap_or(0);
         let all = self.tools.iter().all(|t| t.checked);
         let none = !self.tools.iter().any(|t| t.checked);
         let items = [
-            ListItem::new(Line::from(" Revert changes ".button())),
             row(all, vec!["select all".into()]),
             row(none, vec!["select none".into()]),
             ListItem::new(Line::from("─".repeat(width.max("select none".len()) + 4)).muted()),
@@ -112,10 +107,7 @@ impl RollbackScreen {
             self.cursor + 1
         };
         let mut state = ListState::default().with_selected(Some(index));
-
-        frame.render_widget(Line::from(vec!["vimify".bold(), " rollback".into()]), title);
         frame.render_stateful_widget(cursor_list(items.collect()), list, &mut state);
-        frame.render_widget(Line::from("space mark for revert  q quit").muted(), footer);
     }
 }
 
@@ -162,20 +154,19 @@ mod tests {
     #[test]
     fn select_all_then_none() {
         let mut s = screen(&["a", "b"]);
-        press(&mut s, "j ");
+        press(&mut s, " ");
         assert_eq!(s.checked(), ["a", "b"]);
         press(&mut s, "j ");
         assert!(s.checked().is_empty());
     }
 
     #[test]
-    fn enter_confirms_on_the_button_and_toggles_elsewhere() {
+    fn r_confirms_and_enter_toggles() {
         let mut s = screen(&["a"]);
         press(&mut s, "G");
         assert!(!s.handle(KeyCode::Enter));
         assert_eq!(s.checked(), ["a"]);
-        press(&mut s, "g");
-        assert!(s.handle(KeyCode::Enter));
+        assert!(s.handle(KeyCode::Char('r')));
     }
 
     #[test]
