@@ -98,12 +98,13 @@ paths = [                  # first existing wins; first resolvable is created
   "~/Library/Application Support/lazygit/config.yml",
 ]
 
-# The -alt slots: the primary ones hold the arrow keys, which must keep working.
 [target.keys]
-"keybinding.universal.prevItem-alt" = "up"
-"keybinding.universal.nextItem-alt" = "down"
-"keybinding.universal.prevBlock-alt" = "left"
-"keybinding.universal.nextBlock-alt" = "right"
+"keybinding.universal.prevItem" = "up"
+"keybinding.universal.nextItem" = "down"
+
+[target.keep]
+"keybinding.universal.prevItem" = ["<up>"]
+"keybinding.universal.nextItem" = ["<down>"]
 
 [target.theme]
 "gui.theme.activeBorderColor" = ["{accent}", "bold"]

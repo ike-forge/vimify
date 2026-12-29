@@ -58,10 +58,9 @@ major version ([architecture.md](architecture.md#sources-and-versioning)).
 
 ## Limitations
 
-- **lazygit**: quit takes the one slot lazygit has, so ctrl+c stops quitting. Yank
-  covers the file and commit copy keys only. top and bottom stay on `<` and `>`: g and
-  G already reset, pop stash and open pull requests. page_up and page_down scroll the
-  main view. help opens the keybindings menu.
+- **lazygit**: yank covers the file and commit copy keys only. top and bottom stay on
+  `<` and `>`: g and G already reset, pop stash and open pull requests. page_up and
+  page_down scroll the main view. help opens the keybindings menu.
 - **yazi**: top stays on gg: g is yazi's goto prefix. help is not mapped: ? is find
   previous, as in vim. Keys cover the file list only; the task, preview and input
   layers keep their own. A keymap written as `[[mgr.prepend_keymap]]` tables is

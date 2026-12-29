@@ -1,0 +1,56 @@
+schema = 1
+version = "0.5.0"
+binaries = ["lazygit"]
+# lazygit 0.69 dropped the -alt slots and rewrites a config that has them.
+versions = ">=0.69"
+notes = "yank covers the file and commit copy keys; delete covers the shared remove key. quit replaces q; ctrl+c still quits. top and bottom stay on < and >: g and G already reset, pop stash and open pull requests. page_up and page_down scroll the main view. help opens the keybindings menu."
+
+[[target]]
+format = "yaml"
+strategy = "edit"
+key_notation = "angle"
+paths = [
+  "$LG_CONFIG_FILE",
+  "$XDG_CONFIG_HOME/lazygit/config.yml",
+  "~/Library/Application Support/lazygit/config.yml",
+]
+
+[target.keys]
+"keybinding.universal.prevItem" = "up"
+"keybinding.universal.nextItem" = "down"
+"keybinding.universal.prevBlock" = "left"
+"keybinding.universal.nextBlock" = "right"
+"keybinding.universal.remove" = "delete"
+"keybinding.universal.quit" = "quit"
+"keybinding.universal.scrollUpMain" = "page_up"
+"keybinding.universal.scrollDownMain" = "page_down"
+"keybinding.universal.startSearch" = "search"
+"keybinding.universal.optionMenu" = "help"
+"keybinding.files.copyFileInfoToClipboard" = "yank"
+"keybinding.commits.copyCommitAttributeToClipboard" = "yank"
+
+# A value replaces lazygit's list, so its own keys are written back. A single key would
+# not do: lazygit takes it for a config older than lists and adds the former -alt keys.
+[target.keep]
+"keybinding.universal.prevItem" = ["<up>"]
+"keybinding.universal.nextItem" = ["<down>"]
+"keybinding.universal.prevBlock" = ["<left>", "<backtab>"]
+"keybinding.universal.nextBlock" = ["<right>", "<tab>"]
+"keybinding.universal.quit" = ["<ctrl+c>"]
+"keybinding.universal.scrollUpMain" = ["<pgup>", "K"]
+"keybinding.universal.scrollDownMain" = ["<pgdown>", "J"]
+
+[target.theme]
+"gui.theme.activeBorderColor" = ["{accent}", "bold"]
+"gui.theme.inactiveBorderColor" = ["{border}"]
+"gui.theme.searchingActiveBorderColor" = ["{warning}", "bold"]
+"gui.theme.optionsTextColor" = ["{accent}"]
+"gui.theme.selectedLineBgColor" = ["{selection}"]
+"gui.theme.unstagedChangesColor" = ["{error}"]
+"gui.theme.defaultFgColor" = ["{text}"]
+
+[target.upstream]
+catppuccin-latte = "themes/latte/{accent}.yml"
+catppuccin-frappe = "themes/frappe/{accent}.yml"
+catppuccin-macchiato = "themes/macchiato/{accent}.yml"
+catppuccin-mocha = "themes/mocha/{accent}.yml"

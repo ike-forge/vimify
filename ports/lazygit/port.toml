@@ -1,8 +1,9 @@
 schema = 1
 version = "0.4.0"
 binaries = ["lazygit"]
-versions = ">=0.66"
-notes = "yank covers the file and commit copy keys; delete covers the shared remove key. quit replaces q and ctrl+c: lazygit has one slot for it. top and bottom stay on < and >: g and G already reset, pop stash and open pull requests. page_up and page_down scroll the main view. help opens the keybindings menu."
+# lazygit 0.69 dropped the -alt slots and rewrites a config that has them.
+versions = ">=0.66, <0.69"
+notes = "yank covers the file and commit copy keys; delete covers the shared remove key. quit replaces q; ctrl+c still quits. top and bottom stay on < and >: g and G already reset, pop stash and open pull requests. page_up and page_down scroll the main view. help opens the keybindings menu."
 
 [[target]]
 format = "yaml"

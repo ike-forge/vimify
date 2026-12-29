@@ -1,7 +1,7 @@
 # arch  sha256  url  binaries...
 # sha256 is the GitHub release asset digest. Binaries are found anywhere in the archive.
-amd64 7b3f30c2c06a42cf575280f907e58d7ea08411408b6b62bc926bc91cbc6c3f46 https://github.com/jesseduffield/lazygit/releases/download/v0.66.1/lazygit_0.66.1_linux_x86_64.tar.gz lazygit
-arm64 add91327af13343f37d2d610512d0982ef5c75da5cc962b5159748adc8a11a86 https://github.com/jesseduffield/lazygit/releases/download/v0.66.1/lazygit_0.66.1_linux_arm64.tar.gz lazygit
+amd64 d4455e225c3bf0647175fec5469ba0bd0e356f165d6606c0ea7691d7d1f08108 https://github.com/jesseduffield/lazygit/releases/download/v0.69.0/lazygit_0.69.0_linux_x86_64.tar.gz lazygit
+arm64 ab0770a6fc15f30642f0840b7fa36c50f718b153c4c1d5f81516249b8b3f6f93 https://github.com/jesseduffield/lazygit/releases/download/v0.69.0/lazygit_0.69.0_linux_arm64.tar.gz lazygit
 amd64 0d9dbfc26068b218e7ed84b104748cadc6e3cf733c0afd35465306fb39b9523c https://github.com/jesseduffield/lazydocker/releases/download/v0.25.2/lazydocker_0.25.2_Linux_x86_64.tar.gz lazydocker
 arm64 005c38b685aaa557e7d646d83a3dadb5024340eeed8c6a2e1949eee6f530de23 https://github.com/jesseduffield/lazydocker/releases/download/v0.25.2/lazydocker_0.25.2_Linux_arm64.tar.gz lazydocker
 amd64 ebc3edeb848c7e557f88177cf6b2ca7e492ef158e2aa1dce18eb137d1d0726fc https://github.com/jorgerojas26/lazysql/releases/download/v0.7.0/lazysql_Linux_x86_64.tar.gz lazysql

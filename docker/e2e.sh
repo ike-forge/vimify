@@ -28,7 +28,7 @@ gui:
       - red # mine
 keybinding:
   universal:
-    nextItem-alt: n # my own binding
+    nextItem: n # my own binding
 git:
   autoFetch: false # corporate proxy
 '
@@ -160,15 +160,33 @@ gui:
       '*': '#babbf1'
 keybinding:
   universal:
-    nextItem-alt: j # my own binding
-    nextBlock-alt: l
+    nextItem: # my own binding
+      - j
+      - '<down>'
+    nextBlock:
+      - l
+      - '<right>'
+      - '<tab>'
     optionMenu: '?'
-    prevBlock-alt: h
-    prevItem-alt: k
-    quit: q
+    prevBlock:
+      - h
+      - '<left>'
+      - '<backtab>'
+    prevItem:
+      - k
+      - '<up>'
+    quit:
+      - q
+      - '<ctrl+c>'
     remove: d
-    scrollDownMain-alt2: '<c-d>'
-    scrollUpMain-alt2: '<c-u>'
+    scrollDownMain:
+      - '<c-d>'
+      - '<pgdown>'
+      - J
+    scrollUpMain:
+      - '<c-u>'
+      - '<pgup>'
+      - K
     startSearch: /
   commits:
     copyCommitAttributeToClipboard: y
@@ -198,7 +216,7 @@ test_rebinding_updates_without_a_new_backup() {
   on_screen 'update .*lazygit'
   off_screen 'updated manually'
   accept
-  in_file "$CFG" 'nextItem-alt: m'
+  in_file "$CFG" '^      - m$'
   absent "$CFG.bak.1"
   is_original "$CFG.bak"
   in_file "$STATE" "backup = \"$CFG.bak\""
@@ -209,7 +227,7 @@ test_missing_config_is_created() {
   confirm
   on_screen 'create .*lazygit'
   accept
-  in_file "$CFG" 'nextItem-alt: j'
+  in_file "$CFG" '^      - j$'
   absent "$CFG.bak"
   not_in_file "$STATE" "$CFG.bak"
 }
@@ -278,7 +296,7 @@ test_config_edits_apply_on_confirm() {
   not_in_file "$REFERENCE" 'down = "m"'
   accept
   in_file "$REFERENCE" 'down = "m"'
-  in_file "$CFG" 'nextItem-alt: m'
+  in_file "$CFG" '^      - m$'
 }
 
 test_quit_discards_config_edits() {
@@ -288,7 +306,7 @@ test_quit_discards_config_edits() {
   tmux -u send-keys -t app n q
   wait_for 'EXIT=' && close_after_read
   not_in_file "$REFERENCE" 'down = "m"'
-  in_file "$CFG" 'nextItem-alt: j'
+  in_file "$CFG" '^      - j$'
 }
 
 test_unrelated_edits_are_not_manual_and_survive_revert() {
@@ -328,14 +346,14 @@ test_manual_theme_edit_warns_on_apply() {
 test_manual_key_edit_warns_on_revert() {
   seed
   apply
-  sed -i 's/prevItem-alt: k/prevItem-alt: i/' "$CFG"
+  sed -i 's/^      - k$/      - i/' "$CFG"
   sed -i 's/autoFetch: false # corporate proxy/autoFetch: true # by hand/' "$CFG"
   confirm Tab Tab j Space j Space
   on_screen 'changed by hand'
   on_screen 'updated manually, force revert'
   accept
   is_text "${ORIGINAL/autoFetch: false # corporate proxy/autoFetch: true # by hand}"
-  in_file "$CFG.bak.1" 'prevItem-alt: i'
+  in_file "$CFG.bak.1" '^      - i$'
 }
 
 test_revert_of_an_untouched_created_file_removes_it() {
@@ -377,6 +395,7 @@ test_lazygit_honours_what_vimify_wrote() {
   printf '[keys]\ndown = "m"\n' >"$REFERENCE"
   apply
   close
+  cp "$CFG" /tmp/original
   tmux -u new-session -d -s app -x 150 -y 40 -c ~/git-repo 'lazygit; sleep 60'
   wait_for 'Local branches\|Commits' || return
   sleep 1
@@ -396,6 +415,8 @@ test_lazygit_honours_what_vimify_wrote() {
   press Down "$next"
   press Up "$start"
   press j "$start"
+  # lazygit rewrites a config it finds outdated, which would read as a manual edit.
+  is_original "$CFG"
 }
 
 test_info_modal_shows_what_a_port_covers() {
@@ -421,7 +442,7 @@ test_versions_are_detected_and_shown() {
   reset
   tmux -u new-session -d -s app -x 150 -y 60 'vimify 2>&1; sleep 60'
   wait_for 'apply everywhere' || return
-  on_screen 'lazygit .*0\.66\.1 .*supported'
+  on_screen 'lazygit .*0\.69\.0 .*supported'
   on_screen 'lazysql .*0\.7\.0 .*supported'
   on_screen 'btop .*1\.3\.2 .*supported'
   on_screen 'gitui .*0\.28\.1 .*supported'
